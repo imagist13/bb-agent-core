@@ -162,8 +162,8 @@ impl ChannelMessageService {
             )
         });
 
-        // Top-level `model` is only accepted for aionrs; other types pass via `extra`.
-        let top_level_model = if agent_type == AgentType::Aionrs {
+        // Top-level `model` is only accepted for bbrs; other types pass via `extra`.
+        let top_level_model = if agent_type == AgentType::Bbrs {
             Some(model)
         } else {
             extra["model"] = serde_json::to_value(&model).unwrap_or_default();
@@ -396,7 +396,7 @@ fn parse_agent_type(s: &str) -> Result<AgentType, ChannelError> {
         "openclaw-gateway" => AgentType::OpenclawGateway,
         "nanobot" => AgentType::Nanobot,
         "remote" => AgentType::Remote,
-        "aionrs" => AgentType::Aionrs,
+        "bbrs" => AgentType::Bbrs,
         // agy is a direct-CLI agent that does NOT speak ACP. Letting it reach
         // the `_` fallback below made a channel bot bound to Antigravity open
         // its conversation as `acp`, which routes it into the ACP manager and
@@ -488,7 +488,7 @@ mod tests {
     #[test]
     fn parse_known_agent_types() {
         assert_eq!(parse_agent_type("acp").unwrap(), AgentType::Acp);
-        assert_eq!(parse_agent_type("aionrs").unwrap(), AgentType::Aionrs);
+        assert_eq!(parse_agent_type("bbrs").unwrap(), AgentType::Bbrs);
     }
 
     #[test]
@@ -652,7 +652,7 @@ mod tests {
         assert_eq!(extra["backend"], "claude");
     }
 
-    // ── model placement by agent_type (regression: non-aionrs must not
+    // ── model placement by agent_type (regression: non-bbrs must not
     //    use top-level model) ──────────────────────────────────────────
 
     #[test]
@@ -665,7 +665,7 @@ mod tests {
         };
         let mut extra = ChannelMessageService::build_channel_extra(Some("codex"));
 
-        let top_level_model = if agent_type == AgentType::Aionrs {
+        let top_level_model = if agent_type == AgentType::Bbrs {
             Some(model.clone())
         } else {
             extra["model"] = serde_json::to_value(&model).unwrap();
@@ -678,8 +678,8 @@ mod tests {
     }
 
     #[test]
-    fn aionrs_model_stays_at_top_level() {
-        let agent_type = AgentType::Aionrs;
+    fn bbrs_model_stays_at_top_level() {
+        let agent_type = AgentType::Bbrs;
         let model = ProviderWithModel {
             provider_id: "prov2".into(),
             model: "gpt-4o".into(),
@@ -687,14 +687,14 @@ mod tests {
         };
         let mut extra = ChannelMessageService::build_channel_extra(None);
 
-        let top_level_model = if agent_type == AgentType::Aionrs {
+        let top_level_model = if agent_type == AgentType::Bbrs {
             Some(model.clone())
         } else {
             extra["model"] = serde_json::to_value(&model).unwrap();
             None
         };
 
-        assert!(top_level_model.is_some(), "aionrs must use top-level model");
+        assert!(top_level_model.is_some(), "bbrs must use top-level model");
         assert!(extra.get("model").is_none() || extra["model"].is_null());
     }
 
@@ -707,9 +707,9 @@ mod tests {
     }
 
     #[test]
-    fn conv_name_telegram_aionrs() {
-        let name = channel_conversation_name(PluginType::Telegram, "aionrs", None, Some("70880480"));
-        assert_eq!(name, "tg-aionrs-70880480");
+    fn conv_name_telegram_bbrs() {
+        let name = channel_conversation_name(PluginType::Telegram, "bbrs", None, Some("70880480"));
+        assert_eq!(name, "tg-bbrs-70880480");
     }
 
     #[test]
@@ -732,7 +732,7 @@ mod tests {
 
     #[test]
     fn conv_name_non_acp_ignores_backend() {
-        let name = channel_conversation_name(PluginType::Telegram, "aionrs", Some("claude"), Some("70880480"));
-        assert_eq!(name, "tg-aionrs-70880480");
+        let name = channel_conversation_name(PluginType::Telegram, "bbrs", Some("claude"), Some("70880480"));
+        assert_eq!(name, "tg-bbrs-70880480");
     }
 }

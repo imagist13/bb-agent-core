@@ -14,7 +14,7 @@ pub mod types;
 
 pub use adapter::{DetectedServer, McpAgentAdapter};
 pub use adapters::{
-    AionrsAdapter, BbAdapter, ClaudeAdapter, CodeBuddyAdapter, CodexAdapter, GeminiAdapter, OpencodeAdapter,
+    BbrsAdapter, BbAdapter, ClaudeAdapter, CodeBuddyAdapter, CodexAdapter, GeminiAdapter, OpencodeAdapter,
     QwenAdapter,
 };
 pub use connection_test::McpConnectionTestService;

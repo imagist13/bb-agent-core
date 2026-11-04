@@ -2565,7 +2565,7 @@ impl TeamSessionService {
     }
 
     /// Resolve a send's attachments to absolute paths and re-inline them into
-    /// the content (`[[AION_FILES]]` form) at the team send boundary. Atomic;
+    /// the content (`[[BB_FILES]]` form) at the team send boundary. Atomic;
     /// empty/absent `files` is a no-op needing no project service.
     async fn resolve_message_attachments(
         &self,
@@ -3227,7 +3227,7 @@ async fn set_active_agent_session_mode(instance: &AgentInstance, mode: &str) -> 
     #[allow(unreachable_patterns)]
     match instance {
         AgentInstance::Acp(_) => instance.set_config_option("mode", mode).await.map(|_| ()),
-        AgentInstance::Aionrs(manager) => manager.set_mode(mode).await,
+        AgentInstance::Bbrs(manager) => manager.set_mode(mode).await,
         _ => instance.set_config_option("mode", mode).await.map(|_| ()),
     }
 }
@@ -3309,9 +3309,9 @@ mod tests {
                 .with_last_activity(now_ms() - 600_000)
         }
 
-        fn idle_pending_aionrs(conversation_id: &str) -> Self {
+        fn idle_pending_bbrs(conversation_id: &str) -> Self {
             Self::accepts_mode(conversation_id)
-                .with_agent_type(AgentType::Aionrs)
+                .with_agent_type(AgentType::Bbrs)
                 .with_status(Some(ConversationStatus::Pending))
                 .with_last_activity(now_ms() - 600_000)
         }
@@ -3460,10 +3460,10 @@ mod tests {
             );
         }
 
-        fn insert_idle_pending_aionrs_agent(&self, conversation_id: &str) {
+        fn insert_idle_pending_bbrs_agent(&self, conversation_id: &str) {
             self.tasks.lock().unwrap().insert(
                 conversation_id.to_owned(),
-                AgentInstance::Mock(Arc::new(ModeSettingAgent::idle_pending_aionrs(conversation_id))),
+                AgentInstance::Mock(Arc::new(ModeSettingAgent::idle_pending_bbrs(conversation_id))),
             );
         }
 
@@ -3505,12 +3505,12 @@ mod tests {
         }
     }
 
-    fn team_with_aionrs_worker_request(name: &str) -> bb_api_types::CreateTeamRequest {
+    fn team_with_bbrs_worker_request(name: &str) -> bb_api_types::CreateTeamRequest {
         let mut request = two_agent_team_request(name);
         request.agents.push(bb_api_types::TeamAgentInput {
             name: "Butler".into(),
             role: "teammate".into(),
-            backend: Some("aionrs".into()),
+            backend: Some("bbrs".into()),
             model: "claude-sonnet".into(),
             assistant_id: None,
             conversation_id: None,
@@ -4267,12 +4267,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn clear_agent_context_rejects_wrong_owner_and_aionrs_before_kill() {
+    async fn clear_agent_context_rejects_wrong_owner_and_bbrs_before_kill() {
         let task_manager = Arc::new(MutableTaskManager::new());
         let (svc, _repo, _task_manager, _conv_repo, _broadcaster) =
             setup_with_factory_metadata_team_repo_conversation_repo_broadcaster_and_task_manager(task_manager.clone());
         let created = svc
-            .create_team("user-test", team_with_aionrs_worker_request("Clear Unsupported"))
+            .create_team("user-test", team_with_bbrs_worker_request("Clear Unsupported"))
             .await
             .unwrap();
         let butler = created.assistants.iter().find(|agent| agent.name == "Butler").unwrap();
@@ -4326,7 +4326,7 @@ mod tests {
             .clear_agent_context("user-test", &created.id, &butler.slot_id)
             .await
             .unwrap_err();
-        assert!(matches!(unsupported, TeamError::MemberUnsupported { backend, .. } if backend == "aionrs"));
+        assert!(matches!(unsupported, TeamError::MemberUnsupported { backend, .. } if backend == "bbrs"));
         assert!(task_manager.kills().is_empty());
     }
 
@@ -4552,17 +4552,17 @@ mod tests {
     }
 
     #[test]
-    fn idle_collectable_team_member_accepts_idle_pending_aionrs_runtime() {
-        let task = AgentInstance::Mock(Arc::new(ModeSettingAgent::idle_pending_aionrs("aionrs-idle")));
+    fn idle_collectable_team_member_accepts_idle_pending_bbrs_runtime() {
+        let task = AgentInstance::Mock(Arc::new(ModeSettingAgent::idle_pending_bbrs("bbrs-idle")));
 
         assert!(super::is_idle_collectable_team_member(&task, now_ms(), 300_000));
     }
 
     #[test]
-    fn idle_collectable_team_member_rejects_running_aionrs_runtime() {
+    fn idle_collectable_team_member_rejects_running_bbrs_runtime() {
         let task = AgentInstance::Mock(Arc::new(
-            ModeSettingAgent::accepts_mode("aionrs-running")
-                .with_agent_type(AgentType::Aionrs)
+            ModeSettingAgent::accepts_mode("bbrs-running")
+                .with_agent_type(AgentType::Bbrs)
                 .with_status(Some(ConversationStatus::Running))
                 .with_last_activity(now_ms() - 600_000),
         ));
@@ -4571,20 +4571,20 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn idle_cleanup_stops_team_session_when_aionrs_member_is_idle_pending() {
+    async fn idle_cleanup_stops_team_session_when_bbrs_member_is_idle_pending() {
         let task_manager = Arc::new(MutableTaskManager::new());
         let (svc, _repo, _task_manager, _conv_repo, _broadcaster) =
             setup_with_factory_metadata_team_repo_conversation_repo_broadcaster_and_task_manager(task_manager.clone());
         let created = svc
-            .create_team("user-test", team_with_aionrs_worker_request("Idle Aionrs Cleanup"))
+            .create_team("user-test", team_with_bbrs_worker_request("Idle Bbrs Cleanup"))
             .await
             .unwrap();
         let lead = created.assistants.iter().find(|agent| agent.role == "lead").unwrap();
         let acp_worker = created.assistants.iter().find(|agent| agent.name == "Worker").unwrap();
-        let aionrs_worker = created.assistants.iter().find(|agent| agent.name == "Butler").unwrap();
+        let bbrs_worker = created.assistants.iter().find(|agent| agent.name == "Butler").unwrap();
         task_manager.insert_idle_finished_agent(&lead.conversation_id);
         task_manager.insert_idle_finished_agent(&acp_worker.conversation_id);
-        task_manager.insert_idle_pending_aionrs_agent(&aionrs_worker.conversation_id);
+        task_manager.insert_idle_pending_bbrs_agent(&bbrs_worker.conversation_id);
 
         svc.ensure_session("user-test", &created.id).await.unwrap();
 

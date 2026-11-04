@@ -16,11 +16,11 @@ use bbrs_config::config::{CliArgs, Config};
 use regex::Regex;
 use tracing::{info, warn};
 
-use crate::factory::aionrs::{
-    map_aionrs_provider, resolve_aionrs_url_and_compat_with_mode, resolve_bedrock_config,
+use crate::factory::bbrs::{
+    map_bbrs_provider, resolve_bbrs_url_and_compat_with_mode, resolve_bedrock_config,
     resolve_model_compat_overrides,
 };
-use crate::types::AionrsResolvedConfig;
+use crate::types::BbrsResolvedConfig;
 
 const HEALTH_CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 const HEALTH_CHECK_MAX_TOKENS: u32 = 16;
@@ -67,12 +67,12 @@ impl ProviderHealthCheckService {
         run_probe(row.id, row.platform, config).await
     }
 
-    fn resolve_probe_config(&self, row: &Provider, model_id: &str) -> Result<AionrsResolvedConfig, AgentError> {
+    fn resolve_probe_config(&self, row: &Provider, model_id: &str) -> Result<BbrsResolvedConfig, AgentError> {
         let api_key = bb_common::decrypt_string(&row.api_key_encrypted, &self.encryption_key)
             .map_err(|e| AgentError::internal(e.to_string()))?;
-        let provider = map_aionrs_provider(&row.platform, model_id, row.model_protocols.as_deref())?;
+        let provider = map_bbrs_provider(&row.platform, model_id, row.model_protocols.as_deref())?;
         let model_overrides = resolve_model_compat_overrides(model_id, &row.model_settings)?;
-        let (base_url, mut compat_overrides) = resolve_aionrs_url_and_compat_with_mode(
+        let (base_url, mut compat_overrides) = resolve_bbrs_url_and_compat_with_mode(
             &row.platform,
             &row.base_url,
             &provider,
@@ -87,7 +87,7 @@ impl ProviderHealthCheckService {
             None
         };
 
-        Ok(AionrsResolvedConfig {
+        Ok(BbrsResolvedConfig {
             provider,
             api_key,
             model: model_id.to_owned(),
@@ -98,7 +98,7 @@ impl ProviderHealthCheckService {
             max_tool_call_malformed_turns: Some(1),
             max_tool_call_failure_turns: Some(1),
             compat_overrides,
-            session_directory: self.data_dir.join("aionrs-health-check-sessions"),
+            session_directory: self.data_dir.join("bbrs-health-check-sessions"),
             session_mode: None,
             skills: Vec::new(),
             extra_mcp_servers: HashMap::new(),
@@ -112,7 +112,7 @@ impl ProviderHealthCheckService {
 async fn run_probe(
     provider_id: String,
     platform: String,
-    config_extra: AionrsResolvedConfig,
+    config_extra: BbrsResolvedConfig,
 ) -> Result<ProviderHealthCheckResponse, AgentError> {
     let started = Instant::now();
     let model = config_extra.model.clone();
@@ -127,7 +127,7 @@ async fn run_probe(
     let mut engine = match build_probe_engine(config_extra).await {
         Ok(engine) => engine,
         Err(error) => {
-            let message = format!("Aionrs probe bootstrap failed: {error}");
+            let message = format!("Bbrs probe bootstrap failed: {error}");
             let response = unhealthy_response(provider_id, platform, model, started.elapsed(), message, None);
             log_health_check_result(&response);
             return Ok(response);
@@ -198,7 +198,7 @@ fn log_health_check_result(response: &ProviderHealthCheckResponse) {
     }
 }
 
-async fn build_probe_engine(config_extra: AionrsResolvedConfig) -> Result<AgentEngine, AgentError> {
+async fn build_probe_engine(config_extra: BbrsResolvedConfig) -> Result<AgentEngine, AgentError> {
     let workspace = config_extra
         .session_directory
         .parent()

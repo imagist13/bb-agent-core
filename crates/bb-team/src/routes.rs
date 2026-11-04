@@ -862,7 +862,7 @@ mod tests {
             team_id: "team-1".into(),
             slot_id: "slot-2".into(),
             conversation_id: "conv-2".into(),
-            backend: "aionrs".into(),
+            backend: "bbrs".into(),
         }
         .into();
         assert_eq!(err.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
@@ -873,7 +873,7 @@ mod tests {
                 "team_id": "team-1",
                 "slot_id": "slot-2",
                 "conversation_id": "conv-2",
-                "backend": "aionrs",
+                "backend": "bbrs",
             }))
         );
     }

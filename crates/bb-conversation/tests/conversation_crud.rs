@@ -139,7 +139,7 @@ async fn t1_1_create_with_defaults() {
     assert!(resp.created_at > 0);
     assert_eq!(resp.created_at, resp.modified_at);
 
-    // Non-aionrs: top-level model is None.
+    // Non-bbrs: top-level model is None.
     assert!(resp.model.is_none(), "ACP response should not carry top-level model");
 
     // WebSocket event
@@ -155,10 +155,10 @@ async fn t1_1_create_with_defaults() {
 async fn t1_2_create_each_agent_type() {
     let (svc, _, _task_mgr) = setup().await;
 
-    let types = vec![("acp", AgentType::Acp), ("aionrs", AgentType::Aionrs)];
+    let types = vec![("acp", AgentType::Acp), ("bbrs", AgentType::Bbrs)];
 
     for (type_str, expected_type) in types {
-        let body = if type_str == "aionrs" {
+        let body = if type_str == "bbrs" {
             json!({
                 "type": type_str,
                 "model": { "provider_id": "p1", "model": "m1" },
@@ -173,8 +173,8 @@ async fn t1_2_create_each_agent_type() {
         let req: CreateConversationRequest = serde_json::from_value(body).unwrap();
         let resp = svc.create(USER_ID, req).await.unwrap();
         assert_eq!(resp.r#type, expected_type, "Type mismatch for {type_str}");
-        if type_str == "aionrs" {
-            assert!(resp.model.is_some(), "aionrs should keep top-level model");
+        if type_str == "bbrs" {
+            assert!(resp.model.is_some(), "bbrs should keep top-level model");
         } else {
             assert!(resp.model.is_none(), "{type_str} should have no top-level model");
         }
@@ -474,10 +474,10 @@ async fn update_ignores_extra_user_id() {
 async fn t4_5_update_model() {
     let (svc, _, task_mgr) = setup().await;
 
-    // Top-level model updates are only valid on aionrs conversations
-    // (Task 8 enforces the aionrs-only rule in update).
+    // Top-level model updates are only valid on bbrs conversations
+    // (Task 8 enforces the bbrs-only rule in update).
     let create_req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "m1" },
         "extra": {}
     }))
@@ -734,30 +734,30 @@ async fn create_rejects_deprecated_remote_runtime() {
 }
 
 #[tokio::test]
-async fn create_accepts_top_level_model_for_aionrs() {
+async fn create_accepts_top_level_model_for_bbrs() {
     let (svc, _, _task_mgr) = setup().await;
 
     let req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "gpt-4o" },
         "extra": {}
     }))
     .unwrap();
 
     let resp = svc.create(USER_ID, req).await.unwrap();
-    assert_eq!(resp.r#type, AgentType::Aionrs);
-    let model = resp.model.expect("aionrs response should carry top-level model");
+    assert_eq!(resp.r#type, AgentType::Bbrs);
+    let model = resp.model.expect("bbrs response should carry top-level model");
     assert_eq!(model.provider_id, "p1");
     assert_eq!(model.model, "gpt-4o");
 }
 
 #[tokio::test]
-async fn create_aionrs_strips_extra_model_field() {
+async fn create_bbrs_strips_extra_model_field() {
     let (svc, _, _task_mgr) = setup().await;
     let workspace = ensure_test_workspace_path();
 
     let req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "gpt-4o" },
         "extra": {
             "workspace": workspace,
@@ -769,7 +769,7 @@ async fn create_aionrs_strips_extra_model_field() {
     let resp = svc.create(USER_ID, req).await.unwrap();
     assert!(
         !resp.extra.as_object().unwrap().contains_key("model"),
-        "aionrs create must strip extra.model to avoid dual source of truth; got {:?}",
+        "bbrs create must strip extra.model to avoid dual source of truth; got {:?}",
         resp.extra
     );
     // Top-level model is still present and wins.
@@ -794,11 +794,11 @@ async fn update_rejects_top_level_model_for_acp() {
 }
 
 #[tokio::test]
-async fn update_accepts_top_level_model_for_aionrs() {
+async fn update_accepts_top_level_model_for_bbrs() {
     let (svc, _, task_mgr) = setup().await;
 
     let create_req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "gpt-4o" },
         "extra": {}
     }))
@@ -846,18 +846,18 @@ async fn update_rejects_acp_runtime_current_extra_fields() {
 }
 
 #[tokio::test]
-async fn update_aionrs_strips_extra_model_from_patch() {
+async fn update_bbrs_strips_extra_model_from_patch() {
     let (svc, _, task_mgr) = setup().await;
 
     let create_req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "gpt-4o" },
         "extra": {}
     }))
     .unwrap();
     let conv = svc.create(USER_ID, create_req).await.unwrap();
 
-    // Client mistakenly sends extra.model on an aionrs PATCH. It should be
+    // Client mistakenly sends extra.model on an bbrs PATCH. It should be
     // silently stripped from the merged extra, not persisted.
     let req: UpdateConversationRequest = serde_json::from_value(json!({
         "extra": { "model": "legacy-value", "last_token_usage": { "total_tokens": 42 } }
@@ -867,7 +867,7 @@ async fn update_aionrs_strips_extra_model_from_patch() {
 
     assert!(
         !updated.extra.as_object().unwrap().contains_key("model"),
-        "aionrs PATCH must strip extra.model; got {:?}",
+        "bbrs PATCH must strip extra.model; got {:?}",
         updated.extra
     );
     // Other extra keys from the patch are merged as usual.

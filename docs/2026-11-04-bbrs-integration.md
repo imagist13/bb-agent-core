@@ -74,34 +74,37 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 
 ### 3.2 bb-agent-core：持久化与协议标识
 
-| 现状 | 目标 | 兼容 |
-|---|---|---|
-| `AgentType::Aionrs`，`serde_name()="aionrs"`，显示名 `"bbdev"`（`crates/bb-common/src/enums.rs:14,40,53`） | `AgentType::Bbrs`，`serde_name()="bbrs"`，显示名保持 `"bbdev"` | `#[serde(alias="aionrs")]`；三处 `parse_agent_type` 同时接受旧值 |
-| `AIONRS_RUNTIME_BACKEND="aionrs"`（`crates/bb-common/src/constants.rs:63`） | `BBRS_RUNTIME_BACKEND="bbrs"` | 比较逻辑接受旧值 |
-| 协议标记值 `[[AION_FILES]]` 等（`constants.rs:4-18`） | `[[BB_FILES]]`、`[[BB_SESSIONS]]`、`[[/BB_SESSIONS]]`、`[[BB_SESSION_MESSAGE]]`、`[[/BB_SESSION_MESSAGE]]` | 常量名已为 `BB_*`；解析双读旧值，新写入用新值 |
-| `native_skills_dirs()` → `.aionrs/skills`（`enums.rs:100`） | `.bbrs/skills` | 同时读取 `.aionrs/skills` |
-| 会话目录 `aionrs-sessions`（`crates/bb-ai-agent/src/factory/aionrs.rs:176`） | `bbrs-sessions` | 旧目录继续可读 |
-| `feedback.runtime.aionrs_error`（`manager/aionrs/agent.rs:461,471`） | `feedback.runtime.bbrs_error` | 若前端消费则双认 |
-| `AIONRS_MODE_OPTION_ID`（`agent.rs:621-644`） | `BBRS_MODE_OPTION_ID` | 值 `"mode"` 不变 |
-| `.aionrs.toml` 测试夹具（`agent_test.rs:70,99`） | `.bbrs.toml` | 读取优先级：新 > 旧 |
-| DB 种子/迁移 `agent_type='aionrs'`、`'Aion CLI'`、`aion.svg`（`bb-db/migrations/001、015、016、038`） | `agent_type='bbrs'`、新显示名/logo | 新增迁移 NNN 更新存量行；有 CHECK 约束则重建表 |
-| `parse_agent_type`（`bb-ai-agent/src/registry.rs:1188`、`bb-channel/src/message_service.rs:392`、`bb-conversation/src/service.rs:212`） | 优先匹配 `bbrs` | 回退匹配 `aionrs` |
-| `bb-mcp/src/adapters/aionrs.rs`：`CLI_NAME="aionrs"`、`McpSource::Aionrs` | `bbrs` / `McpSource::Bbrs` | PATH 兜底识别旧 CLI 名 |
-| `bb-system/src/version.rs` `DEFAULT_REPO="iOfficeAI/AionUi"` | `imagist13/bb-studio` | 更新检查指向自己的发布仓库 |
+| 现状 | 目标 |
+|---|---|
+| `AgentType::Aionrs`，`serde_name()="aionrs"`，显示名 `"bbdev"`（`crates/bb-common/src/enums.rs:14,40,53`） | `AgentType::Bbrs`，`serde_name()="bbrs"`，显示名保持 `"bbdev"` |
+| `AIONRS_RUNTIME_BACKEND="aionrs"`（`crates/bb-common/src/constants.rs:63`） | `BBRS_RUNTIME_BACKEND="bbrs"` |
+| 协议标记值 `[[AION_FILES]]` 等（`constants.rs:4-18`） | `[[BB_FILES]]`、`[[BB_SESSIONS]]`、`[[/BB_SESSIONS]]`、`[[BB_SESSION_MESSAGE]]`、`[[/BB_SESSION_MESSAGE]]` |
+| `native_skills_dirs()` → `.aionrs/skills`（`enums.rs:100`） | `.bbrs/skills` |
+| 会话目录 `aionrs-sessions`（`crates/bb-ai-agent/src/factory/aionrs.rs:176`） | `bbrs-sessions` |
+| `feedback.runtime.aionrs_error`（`manager/aionrs/agent.rs:461,471`） | `feedback.runtime.bbrs_error` |
+| `AIONRS_MODE_OPTION_ID`（`agent.rs:621-644`） | `BBRS_MODE_OPTION_ID`，值 `"mode"` 不变 |
+| `.aionrs.toml` 测试夹具（`agent_test.rs:70,99`） | `.bbrs.toml` |
+| DB 种子/迁移 `agent_type='aionrs'`、`'Aion CLI'`、`aion.svg`（`bb-db/migrations/001、015、016、038`） | 新增迁移 046 把存量行改写为 `agent_type='bbrs'`、显示名/logo 更新（历史迁移不可编辑，校验和锁定） |
+| `parse_agent_type`（`bb-ai-agent/src/registry.rs:1188`、`bb-channel/src/message_service.rs:392`、`bb-conversation/src/service.rs:212`） | 只匹配 `bbrs` |
+| `bb-mcp/src/adapters/aionrs.rs`：`CLI_NAME="aionrs"`、`McpSource::Aionrs` | `bbrs` / `McpSource::Bbrs` |
+| `bb-system/src/version.rs` `DEFAULT_REPO="iOfficeAI/AionUi"` | `imagist13/bb-studio` |
+
+**不保留兼容**：用户明确要求“只有 bbrs”——不添加 serde 别名、不双读旧标记、不回退旧会话目录、
+不识别旧 backend 字符串。存量数据由迁移 046 一次性改写。
 
 **明确保留**：`IdentityMode::AionPro` / `"aionpro"`（独立的身份/授权模式，不是引擎）、
 `LICENSE`、上游归属说明、bbrs 内刻意保留的 `client_id="aionrs"`（Claude.ai 服务端校验）。
 
 ### 3.3 bb-studio：agent 标识与协议
 
-| 位置 | 目标 | 兼容 |
-|---|---|---|
-| `assistantTypes.ts`、`detectedAgent.ts`、`agentTypes.ts`、`agentTypeSupportPolicy.ts`、`ipcBridge.ts`、`apiModelMapper.ts`、`storage.ts`、`availability.ts` | `'aionrs'` → `'bbrs'` | 读取兼容旧值 |
-| `process/services/database/migrations.ts` | 新增迁移：`CHECK(type IN (..., 'bbrs'))` 并重写存量 `'aionrs'` | 表重建 |
-| `renderer/pages/conversation/platforms/aionrs/` 及 `Aionrs*` 组件/hooks | `platforms/bbrs/`、`Bbrs*` | 同步引用与测试 |
-| `common/config/constants.ts:57-68` 协议标记值 | `[[BB_*]]` | 解析双读旧值 |
-| `AION_CLI_PATH`、`~/.bb/bin/aion-<platform>-<arch>`、PATH 中的 `aion` | `BBRS_CLI_PATH`、`bbrs-<platform>-<arch>`、`bbrs` | 旧变量/旧文件名兜底 |
-| `tests/e2e/features/conversations/aionrs/*`、`helpers/chatAionrs.ts` | `bbrs` 命名 | 旧夹具兼容 |
+| 位置 | 目标 |
+|---|---|
+| `assistantTypes.ts`、`detectedAgent.ts`、`agentTypes.ts`、`agentTypeSupportPolicy.ts`、`ipcBridge.ts`、`apiModelMapper.ts`、`storage.ts`、`availability.ts` | `'aionrs'` → `'bbrs'`，不读取旧值 |
+| `process/services/database/migrations.ts` | 新增迁移：`CHECK(type IN (..., 'bbrs'))` 并重写存量 `'aionrs'`（表重建） |
+| `renderer/pages/conversation/platforms/aionrs/` 及 `Aionrs*` 组件/hooks | `platforms/bbrs/`、`Bbrs*`，同步引用与测试 |
+| `common/config/constants.ts:57-68` 协议标记值 | `[[BB_*]]`，不解析旧标记 |
+| `AION_CLI_PATH`、`~/.bb/bin/aion-<platform>-<arch>`、PATH 中的 `aion` | `BBRS_CLI_PATH`、`bbrs-<platform>-<arch>`、`bbrs` |
+| `tests/e2e/features/conversations/aionrs/*`、`helpers/chatAionrs.ts` | `bbrs` 命名 |
 
 保留：`aionpro` 用户身份、上游 CHANGELOG 历史。
 

@@ -11,7 +11,7 @@ use crate::protocol::events::{AcpPermissionEventData, AgentStreamEvent, ToolCall
 
 /// Implements `ProtocolEmitter` for the bbcore context.
 ///
-/// Bridges aionrs `ProtocolEvent` emissions to `AgentStreamEvent` on a
+/// Bridges bbrs `ProtocolEvent` emissions to `AgentStreamEvent` on a
 /// broadcast channel. Only handles events relevant to the approval flow;
 /// other events (text, thinking, tool results) are already handled by
 /// `BackendOutputSink` via the `OutputSink` trait.

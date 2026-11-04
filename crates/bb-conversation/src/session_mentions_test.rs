@@ -40,11 +40,11 @@ fn sessions_block_is_delimited_and_tab_separated_one_target_per_line() {
     );
     assert_eq!(
         block,
-        "[[AION_SESSIONS]]\n\
+        "[[BB_SESSIONS]]\n\
          To deliver to the conversations below, use the session-message skill (address by conversation id); if it is unavailable, run `\"$BB_HELPER_BIN\" session capabilities` for the delivery contract.\n\
          重构-鉴权模块\tconv_1\tworkspace: same\n\
          文档站改版\tconv_2\tworkspace: /w/docs (differs from yours)\n\
-         [[/AION_SESSIONS]]"
+         [[/BB_SESSIONS]]"
     );
 }
 

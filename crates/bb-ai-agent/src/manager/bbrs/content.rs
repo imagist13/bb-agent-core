@@ -1,11 +1,11 @@
 use bbrs_types::message::ContentBlock;
-use bb_common::constants::BB_FILES_MARKER;
+use bb_common::constants::split_at_files_marker;
 
 const ATTACHED_FILES_HEADER: &str = "[Attached files]";
 
 /// Build provider-independent user input from the message and its attachments.
 ///
-/// Attachments remain local paths in the conversation snapshot. Aionrs's
+/// Attachments remain local paths in the conversation snapshot. Bbrs's
 /// `ViewImage` tool loads an image only when a vision-capable model requests
 /// it, so a text-only leader can still receive the turn and delegate the path.
 pub(super) fn build_content_blocks(content: &str, files: &[String]) -> Vec<ContentBlock> {
@@ -32,7 +32,7 @@ fn strip_attachment_metadata<'a>(content: &'a str, files: &[String]) -> &'a str 
     if files.is_empty() {
         return content;
     }
-    let Some((user_text, metadata)) = content.rsplit_once(BB_FILES_MARKER) else {
+    let Some((user_text, metadata)) = split_at_files_marker(content) else {
         return content;
     };
     let metadata_files = metadata.lines().map(str::trim).filter(|line| !line.is_empty());

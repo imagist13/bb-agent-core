@@ -5,12 +5,12 @@ fn same_workspace_block_matches_the_spec_shape_exactly() {
     let block = build_session_message_block("重构-鉴权模块", "conv_1", "same", "conv_1");
     assert_eq!(
         block,
-        "[[AION_SESSION_MESSAGE]]\n\
+        "[[BB_SESSION_MESSAGE]]\n\
          from: 重构-鉴权模块\tconv_1\n\
          workspace: same\n\
          reply_to: conv_1\t(reply: session send-message, to=reply_to)\n\
          If the session-message skill is unavailable, run `\"$BB_HELPER_BIN\" session capabilities` for the full delivery contract.\n\
-         [[/AION_SESSION_MESSAGE]]"
+         [[/BB_SESSION_MESSAGE]]"
     );
 }
 
@@ -78,7 +78,7 @@ fn the_delivered_content_puts_the_block_before_the_body() {
         &build_session_message_block("A", "conv_1", "same", "conv_1"),
         "接口定完了吗？",
     );
-    assert!(content.starts_with("[[AION_SESSION_MESSAGE]]"), "{content}");
+    assert!(content.starts_with("[[BB_SESSION_MESSAGE]]"), "{content}");
     assert!(content.trim_end().ends_with("接口定完了吗？"), "{content}");
 }
 

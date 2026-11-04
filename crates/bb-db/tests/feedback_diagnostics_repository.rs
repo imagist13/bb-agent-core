@@ -73,7 +73,7 @@ async fn insert_feedback_fixture(db: &bb_db::Database) {
     .bind("conv-auth")
     .bind("system_default_user")
     .bind("Auth failure title should be visible")
-    .bind("aionrs")
+    .bind("bbrs")
     .bind(
         json!({
             "agentId": "opencode",
@@ -107,7 +107,7 @@ async fn insert_feedback_fixture(db: &bb_db::Database) {
     .bind("conv-nearby")
     .bind("system_default_user")
     .bind("Nearby conversation shown in screenshot")
-    .bind("aionrs")
+    .bind("bbrs")
     .bind(json!({"agentId":"opencode"}).to_string())
     .bind(json!({"providerId":"prov-secret","modelId":"anthropic/claude-sonnet-4"}).to_string())
     .bind("finished")
@@ -130,7 +130,7 @@ async fn insert_feedback_fixture(db: &bb_db::Database) {
     .bind("conv-old")
     .bind("system_default_user")
     .bind("Old conversation outside feedback window")
-    .bind("aionrs")
+    .bind("bbrs")
     .bind(json!({}).to_string())
     .bind(None::<String>)
     .bind("finished")
@@ -153,7 +153,7 @@ async fn insert_feedback_fixture(db: &bb_db::Database) {
     .bind("conv-deleted-team")
     .bind("system_default_user")
     .bind("Deleted team conversation should not be returned")
-    .bind("aionrs")
+    .bind("bbrs")
     .bind(
         json!({
             "agentId": "opencode",
@@ -184,7 +184,7 @@ async fn insert_feedback_fixture(db: &bb_db::Database) {
     .bind("conv-deleted-assistant")
     .bind("system_default_user")
     .bind("Deleted assistant direct conversation should not be returned")
-    .bind("aionrs")
+    .bind("bbrs")
     .bind(json!({"agentId":"opencode"}).to_string())
     .bind(json!({"providerId":"prov-secret","modelId":"deleted/assistant-model"}).to_string())
     .bind("finished")

@@ -31,7 +31,7 @@ use bb_extension::{
 };
 use bb_file::{FileRouterState, FileService, SnapshotService};
 use bb_mcp::{
-    AionrsAdapter, BbAdapter, ClaudeAdapter, CodeBuddyAdapter, CodexAdapter, GeminiAdapter, McpAgentAdapter,
+    BbrsAdapter, BbAdapter, ClaudeAdapter, CodeBuddyAdapter, CodexAdapter, GeminiAdapter, McpAgentAdapter,
     McpConfigService, McpConnectionTestService, McpRouterState, McpSyncService, OpencodeAdapter, QwenAdapter,
 };
 use bb_project::{ProjectRouterState, ProjectService};
@@ -669,7 +669,7 @@ pub fn build_mcp_state(services: &AppServices) -> McpRouterState {
         Arc::new(CodexAdapter),
         Arc::new(CodeBuddyAdapter),
         Arc::new(OpencodeAdapter),
-        Arc::new(AionrsAdapter),
+        Arc::new(BbrsAdapter),
         Arc::new(BbAdapter::new(repo.clone())),
     ];
 
@@ -1203,7 +1203,7 @@ mod tests {
     #[async_trait::async_trait]
     impl IAgentTask for ChannelStateNoopAgent {
         fn agent_type(&self) -> AgentType {
-            AgentType::Aionrs
+            AgentType::Bbrs
         }
 
         fn conversation_id(&self) -> &str {
@@ -1293,12 +1293,12 @@ mod tests {
 
     fn channel_state_assistant_definition() -> UpsertAssistantDefinitionParams<'static> {
         UpsertAssistantDefinitionParams {
-            id: "asstdef-channel-state-aionrs",
-            assistant_id: "bare-channel-aionrs",
+            id: "asstdef-channel-state-bbrs",
+            assistant_id: "bare-channel-bbrs",
             source: "generated",
             owner_type: "system",
-            source_ref: Some("bare-channel-aionrs"),
-            name: "Bare Channel Aionrs",
+            source_ref: Some("bare-channel-bbrs"),
+            name: "Bare Channel Bbrs",
             name_i18n: "{}",
             description: Some("Channel state regression assistant"),
             description_i18n: "{}",
@@ -1391,7 +1391,7 @@ mod tests {
                 "system_default_user",
                 &[(
                     "assistant.weixin.agent",
-                    r#"{"assistant_id":"bare-channel-aionrs","name":"Weixin Aionrs"}"#,
+                    r#"{"assistant_id":"bare-channel-bbrs","name":"Weixin Bbrs"}"#,
                 )],
             )
             .await
@@ -1402,7 +1402,7 @@ mod tests {
         let session = AssistantSessionRow {
             id: "session-channel-state".to_owned(),
             user_id: "channel-user-state".to_owned(),
-            agent_type: "aionrs".to_owned(),
+            agent_type: "bbrs".to_owned(),
             conversation_id: None,
             workspace: None,
             chat_id: Some("wx-chat-state".to_owned()),
@@ -1432,10 +1432,10 @@ mod tests {
             .unwrap()
             .expect("channel-created conversation should be persisted");
 
-        assert_eq!(snapshot.assistant_id, "bare-channel-aionrs");
+        assert_eq!(snapshot.assistant_id, "bare-channel-bbrs");
         assert_eq!(snapshot.agent_id, "632f31d2");
-        assert_eq!(conversation.r#type, AgentType::Aionrs.serde_name());
-        assert_eq!(conversation.name, "Weixin Aionrs");
+        assert_eq!(conversation.r#type, AgentType::Bbrs.serde_name());
+        assert_eq!(conversation.name, "Weixin Bbrs");
 
         let second_session = AssistantSessionRow {
             conversation_id: Some(first.conversation_id.clone()),

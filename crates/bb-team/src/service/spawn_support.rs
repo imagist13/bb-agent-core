@@ -169,7 +169,7 @@ impl TeamSessionService {
     }
 
     /// Collect all enabled provider model IDs grouped by provider name.
-    /// Returns a flat list of model IDs for use by internal agents (aionrs).
+    /// Returns a flat list of model IDs for use by internal agents (bbrs).
     async fn collect_provider_models(&self, user_id: &str) -> Vec<String> {
         let Ok(providers) = self.provider_repo.list(user_id).await else {
             return vec![];
@@ -182,7 +182,7 @@ impl TeamSessionService {
     }
 
     pub(crate) async fn default_model_for_backend(&self, user_id: &str, backend: &str) -> Option<String> {
-        if backend == "aionrs" {
+        if backend == "bbrs" {
             return self.collect_provider_models(user_id).await.into_iter().next();
         }
         let row = self
@@ -906,7 +906,7 @@ mod tests {
     #[test]
     fn parse_agent_type_accepts_top_level_supported_runtimes() {
         assert_eq!(parse_agent_type("acp").unwrap(), AgentType::Acp);
-        assert_eq!(parse_agent_type("aionrs").unwrap(), AgentType::Aionrs);
+        assert_eq!(parse_agent_type("bbrs").unwrap(), AgentType::Bbrs);
     }
 
     #[test]
@@ -971,7 +971,7 @@ mod tests {
         // A backend slug is not itself an AgentType, so the row still decides.
         let claude = agent_metadata_row("claude", Some("bypassPermissions"));
         assert_eq!(agent_type_for_backend(Some(&claude), "claude").unwrap(), AgentType::Acp);
-        assert_eq!(agent_type_for_backend(None, "aionrs").unwrap(), AgentType::Aionrs);
+        assert_eq!(agent_type_for_backend(None, "bbrs").unwrap(), AgentType::Bbrs);
     }
 
     #[test]
@@ -1024,7 +1024,7 @@ mod tests {
 
     #[tokio::test]
     async fn create_team_rejects_assistant_missing_from_team_selectable_catalog() {
-        let svc = service_with_selectable_catalog(vec![], vec![assistant_definition("word-creator", "aionrs")]);
+        let svc = service_with_selectable_catalog(vec![], vec![assistant_definition("word-creator", "bbrs")]);
         let mut req = single_agent_team_request("Catalog Gate");
         req.agents[0].assistant_id = Some("word-creator".into());
         req.agents[0].backend = None;
@@ -1043,7 +1043,7 @@ mod tests {
 
     #[tokio::test]
     async fn add_agent_rejects_assistant_missing_from_team_selectable_catalog() {
-        let svc = service_with_selectable_catalog(vec![], vec![assistant_definition("word-creator", "aionrs")]);
+        let svc = service_with_selectable_catalog(vec![], vec![assistant_definition("word-creator", "bbrs")]);
         let created = svc
             .create_team("user1", single_agent_team_request("Catalog Gate Add"))
             .await
@@ -1072,7 +1072,7 @@ mod tests {
 
     #[tokio::test]
     async fn resolve_spawn_backend_and_model_rejects_assistant_missing_from_team_selectable_catalog() {
-        let svc = service_with_selectable_catalog(vec![], vec![assistant_definition("word-creator", "aionrs")]);
+        let svc = service_with_selectable_catalog(vec![], vec![assistant_definition("word-creator", "bbrs")]);
 
         let err = svc
             .resolve_spawn_backend_and_model("user1", Some("word-creator"), None, "gemini", "gemini-2.5-pro")
@@ -1128,7 +1128,7 @@ mod tests {
             svc.repo.clone(),
             svc.agent_metadata_repo.clone(),
             Arc::new(RowsTeamAssistantCatalog {
-                rows: vec![team_assistant_entry("word-creator", "Word Creator", "aionrs")],
+                rows: vec![team_assistant_entry("word-creator", "Word Creator", "bbrs")],
             }),
             Arc::new(SingleAssistantDefinitionRepo {
                 row: AssistantDefinitionRow {
@@ -1143,7 +1143,7 @@ mod tests {
                     description_i18n: "{}".into(),
                     avatar_type: "emoji".into(),
                     avatar_value: None,
-                    agent_id: "aionrs".into(),
+                    agent_id: "bbrs".into(),
                     rule_resource_type: "none".into(),
                     rule_resource_ref: None,
                     recommended_prompts: "[]".into(),
@@ -1193,7 +1193,7 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(backend, "aionrs");
+        assert_eq!(backend, "bbrs");
         assert_eq!(model, "gpt-5-mini");
     }
 }

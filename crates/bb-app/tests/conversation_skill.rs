@@ -112,7 +112,7 @@ fn the_skill_does_not_reference_the_session_message_family() {
         "session-message",
         "session capabilities",
         "@@",
-        "[[AION_SESSION",
+        "[[BB_SESSION",
     ] {
         assert!(!body.contains(forbidden), "the skill must not mention {forbidden}");
     }

@@ -120,16 +120,16 @@ impl RuntimeCapabilities {
 
 /// Provider-specific compat overrides resolved in the factory.
 #[derive(Debug, Clone, Default)]
-pub struct AionrsCompatOverrides {
+pub struct BbrsCompatOverrides {
     pub(crate) openai_api_mode: Option<OpenAiApiMode>,
     pub(crate) image_input: Option<ImageInputCapability>,
     pub max_tokens_field: Option<String>,
     pub api_path: Option<String>,
 }
 
-/// Fully resolved Aionrs configuration passed to the agent manager.
+/// Fully resolved Bbrs configuration passed to the agent manager.
 #[derive(Debug, Clone)]
-pub struct AionrsResolvedConfig {
+pub struct BbrsResolvedConfig {
     /// LLM provider name (anthropic, openai, bedrock, vertex).
     pub provider: String,
     /// Decrypted API key.
@@ -150,8 +150,8 @@ pub struct AionrsResolvedConfig {
     /// Max repeated tool-call failure turns before stopping.
     pub max_tool_call_failure_turns: Option<usize>,
     /// Provider-specific compat overrides.
-    pub compat_overrides: AionrsCompatOverrides,
-    /// Directory for aionrs session persistence files.
+    pub compat_overrides: BbrsCompatOverrides,
+    /// Directory for bbrs session persistence files.
     pub session_directory: PathBuf,
     /// Session mode (default, auto_edit, yolo).
     pub session_mode: Option<String>,
@@ -170,7 +170,7 @@ pub struct AionrsResolvedConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bb_api_types::{AcpBuildExtra, AcpModelInfo, AionrsBuildExtra, SlashCommandItem};
+    use bb_api_types::{AcpBuildExtra, AcpModelInfo, BbrsBuildExtra, SlashCommandItem};
     use serde_json::json;
 
     #[test]
@@ -381,9 +381,9 @@ mod tests {
     }
 
     #[test]
-    fn aionrs_build_extra_serde_defaults() {
+    fn bbrs_build_extra_serde_defaults() {
         let json = json!({});
-        let extra: AionrsBuildExtra = serde_json::from_value(json).unwrap();
+        let extra: BbrsBuildExtra = serde_json::from_value(json).unwrap();
         assert!(extra.system_prompt.is_none());
         assert!(extra.preset_rules.is_none());
         assert!(extra.max_turns.is_none());
@@ -392,7 +392,7 @@ mod tests {
     }
 
     #[test]
-    fn aionrs_build_extra_serde_with_overrides() {
+    fn bbrs_build_extra_serde_with_overrides() {
         let json = json!({
             "system_prompt": "You are a helpful assistant.",
             "max_tokens": 4096,
@@ -400,7 +400,7 @@ mod tests {
             "max_tool_call_malformed_turns": 2,
             "max_tool_call_failure_turns": 3
         });
-        let extra: AionrsBuildExtra = serde_json::from_value(json).unwrap();
+        let extra: BbrsBuildExtra = serde_json::from_value(json).unwrap();
         assert_eq!(extra.system_prompt.as_deref(), Some("You are a helpful assistant."));
         assert_eq!(extra.max_turns.unwrap(), 10);
         assert_eq!(extra.max_tool_call_malformed_turns.unwrap(), 2);
@@ -409,22 +409,22 @@ mod tests {
     }
 
     #[test]
-    fn aionrs_build_extra_serde_with_preset_rules() {
+    fn bbrs_build_extra_serde_with_preset_rules() {
         let json = json!({
             "preset_rules": "You are a data analyst."
         });
-        let extra: AionrsBuildExtra = serde_json::from_value(json).unwrap();
+        let extra: BbrsBuildExtra = serde_json::from_value(json).unwrap();
         assert!(extra.system_prompt.is_none());
         assert_eq!(extra.preset_rules.unwrap(), "You are a data analyst.");
     }
 
     #[test]
-    fn aionrs_build_extra_accepts_frozen_skills_snapshot() {
+    fn bbrs_build_extra_accepts_frozen_skills_snapshot() {
         let json = json!({
             "preset_rules": "Rules",
             "skills": ["pdf", "cron"]
         });
-        let extra: AionrsBuildExtra = serde_json::from_value(json).unwrap();
+        let extra: BbrsBuildExtra = serde_json::from_value(json).unwrap();
         assert_eq!(extra.skills, vec!["pdf".to_owned(), "cron".to_owned()]);
     }
 }

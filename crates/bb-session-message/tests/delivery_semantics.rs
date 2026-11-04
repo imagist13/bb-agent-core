@@ -227,7 +227,7 @@ async fn an_idle_target_is_delivered_and_actually_starts_a_turn() {
 
     assert_eq!(response.status, SessionDeliveryStatus::Delivered);
     let content = ctx.last_user_message_content("conv_target").await;
-    assert!(content.starts_with("[[AION_SESSION_MESSAGE]]"), "{content}");
+    assert!(content.starts_with("[[BB_SESSION_MESSAGE]]"), "{content}");
     assert!(content.contains(&format!("reply_to: {}", from.id)), "{content}");
     assert!(content.contains("workspace: same"), "{content}");
     // The delivered block carries the capabilities fallback, so a recipient with
@@ -325,7 +325,7 @@ async fn a_busy_midturn_capable_target_takes_the_message_into_its_running_turn()
     let delivered = agent.delivered_midturn.lock().unwrap().clone();
     assert_eq!(delivered.len(), 1, "delivered through the mid-turn path exactly once");
     assert!(
-        delivered[0].content.starts_with("[[AION_SESSION_MESSAGE]]"),
+        delivered[0].content.starts_with("[[BB_SESSION_MESSAGE]]"),
         "{}",
         delivered[0].content
     );

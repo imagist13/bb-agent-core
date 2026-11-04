@@ -735,7 +735,7 @@ fn stub_agent_metadata_rows() -> Vec<AgentMetadataRow> {
         ("2d23ff1c", Some("claude"), "acp", "Claude Code", 100),
         ("8e1acf31", Some("codex"), "acp", "Codex CLI", 110),
         ("cc126dd5", Some("gemini"), "acp", "Gemini CLI", 120),
-        ("632f31d2", None, "aionrs", "Aion CLI", 200),
+        ("632f31d2", None, "bbrs", "bbdev", 200),
         ("b7e8a9c4", Some("openclaw"), "acp", "OpenClaw", 3140),
         ("f9f61666", None, "openclaw-gateway", "OpenClaw Gateway", 3150),
         ("custom-acp-1", None, "acp", "My Custom ACP", 1500),
@@ -1225,10 +1225,10 @@ async fn clear_acp_context_anchor_drops_only_the_resume_anchor() {
 }
 
 #[tokio::test]
-async fn aionrs_conversation_does_not_support_acp_context_reset() {
+async fn bbrs_conversation_does_not_support_acp_context_reset() {
     let (service, _broadcaster, _repo, _task_manager) = make_service();
     let request = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "extra": { "workspace": ensure_test_workspace_path() }
     }))
     .unwrap();
@@ -1612,7 +1612,7 @@ async fn create_assistant_backed_conversation(
         payload["type"] = json!(conversation_type);
     }
 
-    if conversation_type == Some("aionrs") {
+    if conversation_type == Some("bbrs") {
         payload["model"] = json!({
             "provider_id": "provider-1",
             "model": "model-a",
@@ -2108,9 +2108,9 @@ async fn create_stores_model_as_json() {
     let (svc, _broadcaster, _repo, _task_mgr) = make_service();
     let workspace = ensure_test_workspace_path();
 
-    // Top-level model is only valid for aionrs conversations.
+    // Top-level model is only valid for bbrs conversations.
     let req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "m1" },
         "extra": { "workspace": workspace }
     }))
@@ -2123,7 +2123,7 @@ async fn create_stores_model_as_json() {
 }
 
 #[tokio::test]
-async fn create_derives_aionrs_type_from_assistant_backend_when_type_is_missing() {
+async fn create_derives_bbrs_type_from_assistant_backend_when_type_is_missing() {
     let resolver = Arc::new(FixedSkillResolver { names: vec![] });
     let dispatcher = Arc::new(StaticAssistantDispatcher {
         rules: std::collections::HashMap::new(),
@@ -2133,16 +2133,16 @@ async fn create_derives_aionrs_type_from_assistant_backend_when_type_is_missing(
 
     upsert_test_assistant_definition(
         &definition_repo,
-        "asstdef_aionrs_missing_type",
-        "assistant-aionrs-missing-type",
-        "aionrs",
+        "asstdef_bbrs_missing_type",
+        "assistant-bbrs-missing-type",
+        "bbrs",
         "auto",
         "auto",
     )
     .await;
     overlay_repo
         .upsert(&UpsertAssistantOverlayParams {
-            assistant_definition_id: "asstdef_aionrs_missing_type",
+            assistant_definition_id: "asstdef_bbrs_missing_type",
             enabled: true,
             sort_order: 0,
             agent_id_override: None,
@@ -2154,7 +2154,7 @@ async fn create_derives_aionrs_type_from_assistant_backend_when_type_is_missing(
     let workspace = ensure_test_workspace_path();
     let req: CreateConversationRequest = serde_json::from_value(json!({
         "assistant": {
-            "id": "assistant-aionrs-missing-type",
+            "id": "assistant-bbrs-missing-type",
             "locale": "en-US"
         },
         "model": {
@@ -2169,7 +2169,7 @@ async fn create_derives_aionrs_type_from_assistant_backend_when_type_is_missing(
     .unwrap();
 
     let resp = svc.create("user_1", req).await.unwrap();
-    assert_eq!(resp.r#type, AgentType::Aionrs);
+    assert_eq!(resp.r#type, AgentType::Bbrs);
     assert!(repo.get_assistant_snapshot("user_1", &resp.id).await.unwrap().is_some());
 }
 
@@ -2614,10 +2614,10 @@ async fn update_model() {
     let (svc, _broadcaster, _repo, task_mgr) = make_service();
     let workspace = ensure_test_workspace_path();
 
-    // Top-level model updates are only valid on aionrs conversations
-    // (Task 8 enforces the aionrs-only rule in update).
+    // Top-level model updates are only valid on bbrs conversations
+    // (Task 8 enforces the bbrs-only rule in update).
     let create_req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "m1" },
         "extra": { "workspace": workspace }
     }))
@@ -5513,23 +5513,23 @@ async fn set_config_option_command_ack_does_not_persist_assistant_preference() {
 }
 
 #[tokio::test]
-async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_model_mode_is_auto() {
+async fn update_bbrs_model_updates_assistant_preference_only_when_snapshot_model_mode_is_auto() {
     let task_mgr = Arc::new(MockTaskManager::new());
     let (svc, _broadcaster, repo, definition_repo, overlay_repo, preference_repo) =
         make_service_with_mock_task_manager_and_assistant_support(task_mgr.clone()).await;
 
     upsert_test_assistant_definition(
         &definition_repo,
-        "asstdef_aionrs_auto",
-        "assistant-aionrs-auto",
-        "aionrs",
+        "asstdef_bbrs_auto",
+        "assistant-bbrs-auto",
+        "bbrs",
         "auto",
         "auto",
     )
     .await;
     overlay_repo
         .upsert(&UpsertAssistantOverlayParams {
-            assistant_definition_id: "asstdef_aionrs_auto",
+            assistant_definition_id: "asstdef_bbrs_auto",
             enabled: true,
             sort_order: 0,
             agent_id_override: None,
@@ -5541,8 +5541,8 @@ async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_mod
         .upsert_for_user(
             "user_1",
             &UpsertAssistantPreferenceParams {
-                assistant_definition_id: "asstdef_aionrs_auto",
-                last_model_id: Some("legacy-aionrs-model"),
+                assistant_definition_id: "asstdef_bbrs_auto",
+                last_model_id: Some("legacy-bbrs-model"),
                 last_permission_value: None,
                 last_thought_level_value: None,
                 last_skill_ids: "[]",
@@ -5554,7 +5554,7 @@ async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_mod
         .unwrap();
 
     let auto_conv =
-        create_assistant_backed_conversation(&svc, "user_1", Some("aionrs"), "aionrs", "assistant-aionrs-auto").await;
+        create_assistant_backed_conversation(&svc, "user_1", Some("bbrs"), "bbrs", "assistant-bbrs-auto").await;
     let updated = svc
         .update(
             "user_1",
@@ -5580,7 +5580,7 @@ async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_mod
         Some("model-z")
     );
     let auto_pref = preference_repo
-        .get_for_user("user_1", "asstdef_aionrs_auto")
+        .get_for_user("user_1", "asstdef_bbrs_auto")
         .await
         .unwrap()
         .unwrap();
@@ -5594,16 +5594,16 @@ async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_mod
 
     upsert_test_assistant_definition(
         &definition_repo,
-        "asstdef_aionrs_fixed",
-        "assistant-aionrs-fixed",
-        "aionrs",
+        "asstdef_bbrs_fixed",
+        "assistant-bbrs-fixed",
+        "bbrs",
         "fixed",
         "auto",
     )
     .await;
     overlay_repo
         .upsert(&UpsertAssistantOverlayParams {
-            assistant_definition_id: "asstdef_aionrs_fixed",
+            assistant_definition_id: "asstdef_bbrs_fixed",
             enabled: true,
             sort_order: 0,
             agent_id_override: None,
@@ -5615,8 +5615,8 @@ async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_mod
         .upsert_for_user(
             "user_1",
             &UpsertAssistantPreferenceParams {
-                assistant_definition_id: "asstdef_aionrs_fixed",
-                last_model_id: Some("legacy-aionrs-fixed-model"),
+                assistant_definition_id: "asstdef_bbrs_fixed",
+                last_model_id: Some("legacy-bbrs-fixed-model"),
                 last_permission_value: None,
                 last_thought_level_value: None,
                 last_skill_ids: "[]",
@@ -5628,7 +5628,7 @@ async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_mod
         .unwrap();
 
     let fixed_conv =
-        create_assistant_backed_conversation(&svc, "user_1", Some("aionrs"), "aionrs", "assistant-aionrs-fixed").await;
+        create_assistant_backed_conversation(&svc, "user_1", Some("bbrs"), "bbrs", "assistant-bbrs-fixed").await;
     let _ = svc
         .update(
             "user_1",
@@ -5650,11 +5650,11 @@ async fn update_aionrs_model_updates_assistant_preference_only_when_snapshot_mod
         .unwrap();
 
     let fixed_pref = preference_repo
-        .get_for_user("user_1", "asstdef_aionrs_fixed")
+        .get_for_user("user_1", "asstdef_bbrs_fixed")
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(fixed_pref.last_model_id.as_deref(), Some("legacy-aionrs-fixed-model"));
+    assert_eq!(fixed_pref.last_model_id.as_deref(), Some("legacy-bbrs-fixed-model"));
     let fixed_snapshot = repo
         .get_assistant_snapshot("user_1", &fixed_conv.id)
         .await
@@ -6404,11 +6404,11 @@ async fn send_message_does_not_evict_non_acp_task_after_terminal_error() {
         ScriptedAgent::new(
             &conv.id,
             vec![vec![AgentStreamEvent::Error(ErrorEventData::legacy(
-                "aionrs terminal error",
+                "bbrs terminal error",
                 Some(AgentErrorCode::UnknownUpstreamError),
             ))]],
         )
-        .with_agent_type(AgentType::Aionrs),
+        .with_agent_type(AgentType::Bbrs),
     );
     task_mgr.insert_agent(&conv.id, AgentInstance::Mock(scripted_agent));
 
@@ -6732,7 +6732,7 @@ async fn auto_replay_rebuild_keeps_existing_acp_session_id_in_build_options() {
             AgentSessionKind::Acp(ctx) => {
                 assert_eq!(ctx.session_id.as_deref(), Some("sess-existing"));
             }
-            AgentSessionKind::Aionrs(_) | AgentSessionKind::Antigravity(_) => {
+            AgentSessionKind::Bbrs(_) | AgentSessionKind::Antigravity(_) => {
                 panic!("test conversation should build ACP options")
             }
         }
@@ -7088,7 +7088,7 @@ async fn cancel_timeout_does_not_kill_non_acp_task() {
     let task_mgr_dyn: Arc<dyn IWorkerTaskManager> = task_mgr.clone();
 
     let conv = svc.create("user_1", make_create_req()).await.unwrap();
-    let agent = Arc::new(BlockingCancelAgent::new_with_type(&conv.id, AgentType::Aionrs));
+    let agent = Arc::new(BlockingCancelAgent::new_with_type(&conv.id, AgentType::Bbrs));
     task_mgr.insert_agent(&conv.id, AgentInstance::Mock(agent));
 
     let send = svc
@@ -7204,7 +7204,7 @@ async fn warmup_keeps_existing_acp_session_anchor_in_build_options() {
         AgentSessionKind::Acp(context) => {
             assert_eq!(context.session_id.as_deref(), Some("sess-existing"));
         }
-        AgentSessionKind::Aionrs(_) | AgentSessionKind::Antigravity(_) => {
+        AgentSessionKind::Bbrs(_) | AgentSessionKind::Antigravity(_) => {
             panic!("test conversation should build ACP options")
         }
     }
@@ -8134,33 +8134,33 @@ async fn assistant_backed_acp_build_options_include_snapshot_rule_as_preset_cont
         AgentSessionKind::Acp(ctx) => {
             assert_eq!(ctx.config.preset_context.as_deref(), Some("assistant rule body"));
         }
-        AgentSessionKind::Aionrs(_) | AgentSessionKind::Antigravity(_) => {
+        AgentSessionKind::Bbrs(_) | AgentSessionKind::Antigravity(_) => {
             panic!("test conversation should build ACP options")
         }
     }
 }
 
 #[tokio::test]
-async fn assistant_backed_aionrs_build_options_include_snapshot_rule_as_preset_rules() {
+async fn assistant_backed_bbrs_build_options_include_snapshot_rule_as_preset_rules() {
     let resolver = Arc::new(FixedSkillResolver { names: vec![] });
     let dispatcher = Arc::new(StaticAssistantDispatcher {
-        rules: std::collections::HashMap::from([("preset-aionrs-rule".to_string(), "assistant rule body".to_string())]),
+        rules: std::collections::HashMap::from([("preset-bbrs-rule".to_string(), "assistant rule body".to_string())]),
     });
     let (svc, _broadcaster, repo, definition_repo, state_repo, _preference_repo) =
         make_service_with_assistant_support(resolver, dispatcher).await;
 
     upsert_test_assistant_definition(
         &definition_repo,
-        "asstdef_preset_aionrs_rule",
-        "preset-aionrs-rule",
-        "aionrs",
+        "asstdef_preset_bbrs_rule",
+        "preset-bbrs-rule",
+        "bbrs",
         "auto",
         "auto",
     )
     .await;
     state_repo
         .upsert(&UpsertAssistantOverlayParams {
-            assistant_definition_id: "asstdef_preset_aionrs_rule",
+            assistant_definition_id: "asstdef_preset_bbrs_rule",
             enabled: true,
             sort_order: 0,
             agent_id_override: None,
@@ -8170,15 +8170,15 @@ async fn assistant_backed_aionrs_build_options_include_snapshot_rule_as_preset_r
         .unwrap();
 
     let conv =
-        create_assistant_backed_conversation(&svc, "user_1", Some("aionrs"), "aionrs", "preset-aionrs-rule").await;
+        create_assistant_backed_conversation(&svc, "user_1", Some("bbrs"), "bbrs", "preset-bbrs-rule").await;
     let row = repo.get("user_1", &conv.id).await.unwrap().unwrap();
     let options = svc.build_task_options(&row).await.unwrap();
 
     match options.context.kind {
         AgentSessionKind::Acp(_) | AgentSessionKind::Antigravity(_) => {
-            panic!("test conversation should build Aionrs options")
+            panic!("test conversation should build Bbrs options")
         }
-        AgentSessionKind::Aionrs(ctx) => {
+        AgentSessionKind::Bbrs(ctx) => {
             assert_eq!(ctx.config.preset_rules.as_deref(), Some("assistant rule body"));
         }
     }
@@ -8627,14 +8627,14 @@ async fn warmup_rebuilds_the_skill_view_for_a_recreated_auto_workspace() {
     let (svc, _broadcaster, _repo, _task_mgr) = make_service_with_resolver(resolver);
 
     let req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "extra": {},
     }))
     .unwrap();
     let resp = svc.create("user-1", req).await.unwrap();
     let workspace = PathBuf::from(resp.extra["workspace"].as_str().unwrap());
     assert!(
-        !workspace.join(".aionrs").exists(),
+        !workspace.join(".bbrs").exists(),
         "G1 holds for auto-provisioned workspaces too, not only user-selected ones"
     );
 
@@ -8648,7 +8648,7 @@ async fn warmup_rebuilds_the_skill_view_for_a_recreated_auto_workspace() {
     let calls = views.lock().unwrap();
     assert_eq!(calls.len(), 1, "warmup re-syncs the view");
     assert_eq!(calls[0].skill_names, vec!["cron"]);
-    assert!(!workspace.join(".aionrs").exists(), "and still writes nothing there");
+    assert!(!workspace.join(".bbrs").exists(), "and still writes nothing there");
 }
 
 /// Rewritten from `warmup_restores_skill_links_for_custom_workspace`.
@@ -8774,7 +8774,7 @@ async fn workspace_is_untouched_for_an_auto_provisioned_workspace() {
     let resolver = Arc::new(RecordingSkillResolver::new(vec!["cron".into()]));
     let (svc, _broadcaster, _repo, _task_mgr) = make_service_with_resolver(resolver);
 
-    let req: CreateConversationRequest = serde_json::from_value(json!({ "type": "aionrs", "extra": {} })).unwrap();
+    let req: CreateConversationRequest = serde_json::from_value(json!({ "type": "bbrs", "extra": {} })).unwrap();
     let resp = svc.create("user-1", req).await.unwrap();
     let workspace = PathBuf::from(resp.extra["workspace"].as_str().unwrap());
     let before = workspace_snapshot(&workspace);
@@ -9217,22 +9217,22 @@ async fn insert_raw_message_persists_row_and_broadcasts_stream() {
     assert_eq!(data["data"]["teammate_message"], true);
 }
 
-// ── aionrs rebuild permission seed (Sentry 135525584) ──────────────
+// ── bbrs rebuild permission seed (Sentry 135525584) ──────────────
 
-/// Inserts an aionrs conversation whose `extra.session_mode` is the create-time
+/// Inserts an bbrs conversation whose `extra.session_mode` is the create-time
 /// value and persists an assistant snapshot carrying the runtime permission
 /// gate inputs (`default_permission_mode` / `resolved_permission_value`).
-async fn seed_aionrs_conversation_with_snapshot(
+async fn seed_bbrs_conversation_with_snapshot(
     repo: &Arc<MockRepo>,
     session_mode: &str,
     default_permission_mode: &str,
     resolved_permission_value: Option<&str>,
 ) -> ConversationRow {
     let row = ConversationRow {
-        id: format!("aionrs-seed-{}", bb_common::generate_short_id()),
+        id: format!("bbrs-seed-{}", bb_common::generate_short_id()),
         user_id: "user_1".into(),
-        name: "aionrs seed".into(),
-        r#type: "aionrs".into(),
+        name: "bbrs seed".into(),
+        r#type: "bbrs".into(),
         extra: json!({
             "session_mode": session_mode,
             "workspace": ensure_test_workspace_path()
@@ -9278,59 +9278,59 @@ async fn seed_aionrs_conversation_with_snapshot(
     row
 }
 
-fn aionrs_session_mode(options: &BuildTaskOptions) -> Option<String> {
+fn bbrs_session_mode(options: &BuildTaskOptions) -> Option<String> {
     match &options.context.kind {
-        AgentSessionKind::Aionrs(ctx) => ctx.config.session_mode.clone(),
-        AgentSessionKind::Acp(_) | AgentSessionKind::Antigravity(_) => panic!("expected Aionrs build options"),
+        AgentSessionKind::Bbrs(ctx) => ctx.config.session_mode.clone(),
+        AgentSessionKind::Acp(_) | AgentSessionKind::Antigravity(_) => panic!("expected Bbrs build options"),
     }
 }
 
 #[tokio::test]
-async fn aionrs_rebuild_auto_mode_preserves_runtime_yolo() {
-    // AC#1: an `auto` aionrs session that was switched to yolo at runtime must
+async fn bbrs_rebuild_auto_mode_preserves_runtime_yolo() {
+    // AC#1: an `auto` bbrs session that was switched to yolo at runtime must
     // keep yolo after a rebuild (model switch / agent restart).
     let (svc, _broadcaster, repo, _task_mgr) = make_service();
-    let row = seed_aionrs_conversation_with_snapshot(&repo, "default", "auto", Some("yolo")).await;
+    let row = seed_bbrs_conversation_with_snapshot(&repo, "default", "auto", Some("yolo")).await;
 
     let options = svc.build_task_options(&row).await.unwrap();
 
-    assert_eq!(aionrs_session_mode(&options).as_deref(), Some("yolo"));
+    assert_eq!(bbrs_session_mode(&options).as_deref(), Some("yolo"));
 }
 
 #[tokio::test]
-async fn aionrs_rebuild_existing_data_auto_overrides_create_time_seed() {
+async fn bbrs_rebuild_existing_data_auto_overrides_create_time_seed() {
     // AC#2: existing data — create-time non-yolo seed is overridden by the
     // authoritative resolved runtime value.
     let (svc, _broadcaster, repo, _task_mgr) = make_service();
-    let row = seed_aionrs_conversation_with_snapshot(&repo, "auto_edit", "auto", Some("yolo")).await;
+    let row = seed_bbrs_conversation_with_snapshot(&repo, "auto_edit", "auto", Some("yolo")).await;
 
     let options = svc.build_task_options(&row).await.unwrap();
 
-    assert_eq!(aionrs_session_mode(&options).as_deref(), Some("yolo"));
+    assert_eq!(bbrs_session_mode(&options).as_deref(), Some("yolo"));
 }
 
 #[tokio::test]
-async fn aionrs_rebuild_fixed_mode_blocks_runtime_escalation() {
+async fn bbrs_rebuild_fixed_mode_blocks_runtime_escalation() {
     // AC#3 (hard safety gate): a `fixed` assistant must NOT adopt the runtime
     // residue, even if `resolved_permission_value` was written to yolo.
     let (svc, _broadcaster, repo, _task_mgr) = make_service();
-    let row = seed_aionrs_conversation_with_snapshot(&repo, "default", "fixed", Some("yolo")).await;
+    let row = seed_bbrs_conversation_with_snapshot(&repo, "default", "fixed", Some("yolo")).await;
 
     let options = svc.build_task_options(&row).await.unwrap();
 
-    assert_eq!(aionrs_session_mode(&options).as_deref(), Some("default"));
+    assert_eq!(bbrs_session_mode(&options).as_deref(), Some("default"));
 }
 
 #[tokio::test]
 async fn cron_required_runtime_mode_wins_over_resolved_permission_seed() {
     // AC#5 (hard): the per-turn `required_runtime_mode` override runs AFTER
     // rebuild and MUST keep priority over the rebuild permission seed. Even for
-    // an `auto` aionrs session whose snapshot resolved value is yolo, a cron
+    // an `auto` bbrs session whose snapshot resolved value is yolo, a cron
     // turn pinned to "default" applies "default" to the agent — the seed must
     // not bypass or reorder this override.
     let task_mgr = Arc::new(MockTaskManager::new());
     let (svc, broadcaster, repo) = make_service_with_mock_task_manager(task_mgr.clone());
-    let row = seed_aionrs_conversation_with_snapshot(&repo, "default", "auto", Some("yolo")).await;
+    let row = seed_bbrs_conversation_with_snapshot(&repo, "default", "auto", Some("yolo")).await;
     broadcaster.take_events();
 
     let agent = Arc::new(
@@ -9679,7 +9679,7 @@ mod session_mentions_integration {
             resolved.contains("重构-鉴权模块\tconv_target\tworkspace: same"),
             "the name must come from the row, not the client: {resolved}"
         );
-        assert!(resolved.trim_end().ends_with("[[/AION_SESSIONS]]"), "{resolved}");
+        assert!(resolved.trim_end().ends_with("[[/BB_SESSIONS]]"), "{resolved}");
     }
 
     #[tokio::test]
@@ -9845,7 +9845,7 @@ mod session_mentions_integration {
             persisted.contains("重构-鉴权模块\tconv_target\tworkspace:"),
             "the block must be persisted verbatim: {persisted}"
         );
-        assert!(persisted.starts_with("问下他\n\n[[AION_SESSIONS]]"), "{persisted}");
+        assert!(persisted.starts_with("问下他\n\n[[BB_SESSIONS]]"), "{persisted}");
     }
 
     /// The ordering constraint the plan calls a hard requirement: the block is
@@ -9888,7 +9888,7 @@ mod session_mentions_integration {
         let delivered = agent.delivered.lock().unwrap().clone();
         assert_eq!(delivered.len(), 1);
         assert!(
-            delivered[0].content.contains("[[AION_SESSIONS]]"),
+            delivered[0].content.contains("[[BB_SESSIONS]]"),
             "mid-turn delivery must not drop the @@ block: {}",
             delivered[0].content
         );
@@ -9899,10 +9899,10 @@ mod session_mentions_integration {
         );
     }
 
-    /// `[[AION_FILES]]` MUST remain the last block in the content.
+    /// `[[BB_FILES]]` MUST remain the last block in the content.
     ///
     /// The front-end's file-chip parser reads every non-empty line after the
-    /// `[[AION_FILES]]` marker as a path and abandons the whole parse if any of
+    /// `[[BB_FILES]]` marker as a path and abandons the whole parse if any of
     /// them is not one (`MessageText.tsx`, `parseFileMarker`). While the
     /// sessions block was appended after the files block, a message carrying
     /// BOTH `@` and `@@` lost its file chips and rendered the raw marker plus
@@ -9954,10 +9954,10 @@ mod session_mentions_integration {
         let persisted = envelope["content"].as_str().expect("content text");
 
         let sessions_at = persisted
-            .find("[[AION_SESSIONS]]")
+            .find("[[BB_SESSIONS]]")
             .unwrap_or_else(|| panic!("sessions block missing: {persisted}"));
         let files_at = persisted
-            .find("[[AION_FILES]]")
+            .find("[[BB_FILES]]")
             .unwrap_or_else(|| panic!("files block missing: {persisted}"));
         assert!(
             sessions_at < files_at,
@@ -9966,7 +9966,7 @@ mod session_mentions_integration {
 
         // The concrete property the front-end depends on: nothing but paths
         // follows the marker.
-        let after_marker = &persisted[files_at + "[[AION_FILES]]".len()..];
+        let after_marker = &persisted[files_at + "[[BB_FILES]]".len()..];
         for line in after_marker.lines().map(str::trim).filter(|l| !l.is_empty()) {
             assert!(
                 line.starts_with('/') || line.starts_with('\\') || line.contains(":\\"),

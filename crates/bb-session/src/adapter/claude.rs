@@ -193,7 +193,7 @@ pub(crate) fn claude_permission_modes() -> Vec<ModeInfo> {
 /// Mint the per-kind streaming item_id from a claude `message.id`. claude shares
 /// ONE `message.id` across a turn's thinking AND text blocks; suffixing by kind
 /// routes each to its own finalizer buffer (→ separate blocks, no thinking↔text
-/// leak), mirroring the ACP/aionrs per-kind id convention. `Other` has no
+/// leak), mirroring the ACP/bbrs per-kind id convention. `Other` has no
 /// streaming path, so it maps to the bare id (never used as a delta item_id).
 fn stream_item_key(item_id: &str, kind: StreamBlockKind) -> String {
     match kind {
@@ -440,7 +440,7 @@ impl ClaudeAdapter {
                 "tool_use" => {
                     let raw_name = b.get("name").and_then(Value::as_str).unwrap_or("");
                     let name = raw_name.to_string();
-                    // #486 (parity with aionrs output_sink): DROP a malformed empty-name
+                    // #486 (parity with bbrs output_sink): DROP a malformed empty-name
                     // tool_use before it reaches persistence. claude occasionally emits a
                     // tool_use block with a missing/blank `name`; emitting it produces a
                     // nameless `tool_step{name:""}` row that renders as a ghost tool line
@@ -1706,7 +1706,7 @@ mod tests {
 
     /// #486 (P4, LIVE-found 2026-06-22): a claude `tool_use` block with a
     /// missing/blank `name` is DROPPED — no `ToolCall` emitted — so it never
-    /// persists as a ghost `tool_step{name:""}` row. Mirrors aionrs's empty-name
+    /// persists as a ghost `tool_step{name:""}` row. Mirrors bbrs's empty-name
     /// guard. Other blocks in the same frame are unaffected.
     #[test]
     fn parse_assistant_drops_empty_name_tool_use_keeps_other_blocks() {

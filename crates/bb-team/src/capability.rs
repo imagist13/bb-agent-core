@@ -1,4 +1,4 @@
-pub use bb_common::constants::AIONRS_RUNTIME_BACKEND;
+pub use bb_common::constants::BBRS_RUNTIME_BACKEND;
 use bb_common::constants::{is_team_capable, supports_team_cli_fallback, supports_team_mcp};
 
 /// Determine if a backend supports team mode.
@@ -24,10 +24,10 @@ mod tests {
 
     #[test]
     fn builtin_backend_is_mcp_capable_regardless_of_capabilities() {
-        assert!(is_team_capable_backend("aionrs", None));
-        assert!(supports_team_mcp_backend("aionrs", None));
-        assert!(supports_team_mcp_backend("aionrs", Some(&json!({}))));
-        assert_eq!(AIONRS_RUNTIME_BACKEND, "aionrs");
+        assert!(is_team_capable_backend("bbrs", None));
+        assert!(supports_team_mcp_backend("bbrs", None));
+        assert!(supports_team_mcp_backend("bbrs", Some(&json!({}))));
+        assert_eq!(BBRS_RUNTIME_BACKEND, "bbrs");
     }
 
     #[test]

@@ -101,9 +101,9 @@ pub struct AcpBuildExtra {
     pub fork: Option<ForkSpec>,
 }
 
-/// Aionrs-specific fields extracted from `extra` in build task options.
+/// Bbrs-specific fields extracted from `extra` in build task options.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct AionrsBuildExtra {
+pub struct BbrsBuildExtra {
     #[serde(default)]
     pub system_prompt: Option<String>,
     #[serde(default)]
@@ -129,7 +129,7 @@ pub struct AionrsBuildExtra {
     #[serde(default)]
     pub user_id: Option<String>,
     /// Present only on a forked conversation (see [`ForkSpec`]). Consumed by
-    /// the aionrs factory on first open when no session exists for this
+    /// the bbrs factory on first open when no session exists for this
     /// conversation yet: the parent's session (keyed by
     /// `parent_session_id` = parent conversation id) is copied into this
     /// conversation's session id, cut at `last_turn_id` when the fork was
@@ -201,16 +201,16 @@ mod tests {
     }
 
     #[test]
-    fn aionrs_build_extra_ignores_legacy_fields() {
+    fn bbrs_build_extra_ignores_legacy_fields() {
         let legacy_key = concat!("guide", "_mcp_config");
-        let parsed: AionrsBuildExtra = serde_json::from_value(serde_json::json!({
-            "backend": "aionrs",
+        let parsed: BbrsBuildExtra = serde_json::from_value(serde_json::json!({
+            "backend": "bbrs",
             "max_tokens": 8192,
             legacy_key: {"port": 1234, "token": "legacy", "binary_path": "/bin/bbcore"}
         }))
         .unwrap();
 
-        assert_eq!(parsed.backend.as_deref(), Some("aionrs"));
+        assert_eq!(parsed.backend.as_deref(), Some("bbrs"));
         let serialized = serde_json::to_value(&parsed).unwrap();
         assert!(
             serialized.get(legacy_key).is_none(),

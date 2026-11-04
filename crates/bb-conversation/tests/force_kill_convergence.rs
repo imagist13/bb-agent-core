@@ -58,7 +58,7 @@ async fn setup_repo() -> (Arc<SqliteConversationRepository>, bb_db::Database) {
         id: "conv-1".into(),
         user_id: "system_default_user".into(),
         name: "Force-kill convergence".into(),
-        r#type: "aionrs".into(),
+        r#type: "bbrs".into(),
         extra: "{}".into(),
         model: None,
         status: Some("running".into()),

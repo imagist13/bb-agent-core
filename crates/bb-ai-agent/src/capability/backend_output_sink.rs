@@ -20,7 +20,7 @@ impl BackendOutputSink {
         if id.is_empty() {
             None
         } else {
-            Some(format!("aionrs-{id}"))
+            Some(format!("bbrs-{id}"))
         }
     }
 }
@@ -58,14 +58,14 @@ impl OutputSink for BackendOutputSink {
             call_id = %call_id,
             tool = name,
             status = ?ToolCallStatus::Running,
-            "Derived internal tool_call id from aionrs tool_use_id"
+            "Derived internal tool_call id from bbrs tool_use_id"
         );
         tracing::info!(
             tool_use_id = %tool_use_id,
             call_id = %call_id,
             tool = name,
             status = ?ToolCallStatus::Running,
-            "Emitting aionrs tool_call event"
+            "Emitting bbrs tool_call event"
         );
 
         let _ = self.event_tx.send(AgentStreamEvent::ToolCall(ToolCallEventData {
@@ -101,7 +101,7 @@ impl OutputSink for BackendOutputSink {
             call_id = %call_id,
             tool = name,
             status = ?status,
-            "Emitting aionrs tool_result event"
+            "Emitting bbrs tool_result event"
         );
 
         let _ = self.event_tx.send(AgentStreamEvent::ToolCall(ToolCallEventData {
@@ -263,10 +263,10 @@ mod tests {
             }
         }
 
-        assert_eq!(call_ids[0].0, "aionrs-call_a");
-        assert_eq!(call_ids[1].0, "aionrs-call_b");
-        assert_eq!(call_ids[2].0, "aionrs-call_a");
-        assert_eq!(call_ids[3].0, "aionrs-call_b");
+        assert_eq!(call_ids[0].0, "bbrs-call_a");
+        assert_eq!(call_ids[1].0, "bbrs-call_b");
+        assert_eq!(call_ids[2].0, "bbrs-call_a");
+        assert_eq!(call_ids[3].0, "bbrs-call_b");
         assert_eq!(call_ids[2].1, ToolCallStatus::Completed);
         assert_eq!(call_ids[3].1, ToolCallStatus::Completed);
     }

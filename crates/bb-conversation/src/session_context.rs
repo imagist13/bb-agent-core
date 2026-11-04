@@ -3,12 +3,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bb_ai_agent::session_context::{
-    AcpSessionBuildContext, AgentSessionContext, AgentSessionKind, AionrsSessionBuildContext,
+    AcpSessionBuildContext, AgentSessionContext, AgentSessionKind, BbrsSessionBuildContext,
     AntigravitySessionBuildContext, ConversationContext, WorkspaceContext,
 };
 use bb_ai_agent::shared_kernel::{ConfigKey, ConfigValue, ModeId, ModelId, PersistedSessionState};
 use bb_ai_agent::types::BuildTaskOptions;
-use bb_api_types::{AcpBuildExtra, AionrsBuildExtra, TeamSessionBinding};
+use bb_api_types::{AcpBuildExtra, BbrsBuildExtra, TeamSessionBinding};
 use bb_common::{AgentType, WorkspacePathValidationError, validate_workspace_path_availability};
 use bb_db::models::ConversationRow;
 use bb_db::{IAcpSessionRepository, IAgentMetadataRepository};
@@ -44,7 +44,7 @@ impl<'a> SessionContextBuilder<'a> {
     pub(crate) async fn build_options(
         &self,
         row: &ConversationRow,
-        seed: Option<AionrsRuntimePermissionSeed>,
+        seed: Option<BbrsRuntimePermissionSeed>,
     ) -> Result<BuildTaskOptions, ConversationError> {
         Ok(BuildTaskOptions::new(
             self.build_with_workspace_override(row, None, seed).await?,
@@ -55,7 +55,7 @@ impl<'a> SessionContextBuilder<'a> {
         &self,
         row: &ConversationRow,
         workspace_override: Option<&str>,
-        seed: Option<AionrsRuntimePermissionSeed>,
+        seed: Option<BbrsRuntimePermissionSeed>,
     ) -> Result<BuildTaskOptions, ConversationError> {
         Ok(BuildTaskOptions::new(
             self.build_with_workspace_override(row, workspace_override, seed)
@@ -75,7 +75,7 @@ impl<'a> SessionContextBuilder<'a> {
         &self,
         row: &ConversationRow,
         workspace_override: Option<&str>,
-        seed: Option<AionrsRuntimePermissionSeed>,
+        seed: Option<BbrsRuntimePermissionSeed>,
     ) -> Result<AgentSessionContext, ConversationError> {
         let agent_type: AgentType = string_to_enum(&row.r#type)?;
         reject_deprecated_runtime_kind(row, &agent_type)?;
@@ -192,14 +192,14 @@ impl<'a> SessionContextBuilder<'a> {
         agent_type: &AgentType,
         extra: serde_json::Value,
         team: Option<TeamSessionBinding>,
-        seed: Option<AionrsRuntimePermissionSeed>,
+        seed: Option<BbrsRuntimePermissionSeed>,
     ) -> Result<AgentSessionKind, ConversationError> {
         match agent_type {
             AgentType::Acp => self
                 .build_acp_context(row, extra, team)
                 .await
                 .map(|context| AgentSessionKind::Acp(Box::new(context))),
-            AgentType::Aionrs => Ok(AgentSessionKind::Aionrs(Box::new(build_aionrs_context(
+            AgentType::Bbrs => Ok(AgentSessionKind::Bbrs(Box::new(build_bbrs_context(
                 row, extra, team, seed,
             )))),
             // Antigravity reuses the ACP build context's SHAPE (a CLI agent with
@@ -426,9 +426,9 @@ impl<'a> SessionContextBuilder<'a> {
     }
 }
 
-/// Runtime permission gate inputs for an aionrs rebuild, loaded from the
+/// Runtime permission gate inputs for an bbrs rebuild, loaded from the
 /// conversation's persisted assistant snapshot in the service layer
-/// (`ConversationService::load_aionrs_permission_seed`) and threaded down so
+/// (`ConversationService::load_bbrs_permission_seed`) and threaded down so
 /// `SessionContextBuilder` needs no `conversation_repo` handle.
 ///
 /// - `default_permission_mode`: the assistant's permission mode (`auto` /
@@ -437,30 +437,30 @@ impl<'a> SessionContextBuilder<'a> {
 ///   persisted on the snapshot; only honored under `auto` for non-team
 ///   sessions.
 #[derive(Debug, Clone)]
-pub(crate) struct AionrsRuntimePermissionSeed {
+pub(crate) struct BbrsRuntimePermissionSeed {
     pub default_permission_mode: String,
     pub resolved_permission_value: Option<String>,
 }
 
-fn build_aionrs_context(
+fn build_bbrs_context(
     row: &ConversationRow,
     extra: serde_json::Value,
     team: Option<TeamSessionBinding>,
-    permission_seed: Option<AionrsRuntimePermissionSeed>,
-) -> AionrsSessionBuildContext {
-    let mut config: AionrsBuildExtra = match serde_json::from_value(extra.clone()) {
+    permission_seed: Option<BbrsRuntimePermissionSeed>,
+) -> BbrsSessionBuildContext {
+    let mut config: BbrsBuildExtra = match serde_json::from_value(extra.clone()) {
         Ok(config) => config,
         Err(err) => {
             warn!(
                 conversation_id = %row.id,
                 error = %err,
-                "session_context: invalid aionrs extra; using defaults"
+                "session_context: invalid bbrs extra; using defaults"
             );
-            AionrsBuildExtra::default()
+            BbrsBuildExtra::default()
         }
     };
     config.user_id = Some(row.user_id.clone());
-    apply_team_seed_to_aionrs_config(&team, &mut config);
+    apply_team_seed_to_bbrs_config(&team, &mut config);
     let belongs_to_team = team.is_some();
     // Team-bound sessions keep the team seed / create-time value; runtime
     // resolved permission is intentionally NOT read back (centralized team
@@ -469,7 +469,7 @@ fn build_aionrs_context(
     if !belongs_to_team && let Some(seed) = permission_seed {
         apply_runtime_permission_seed(seed, row, &mut config);
     }
-    AionrsSessionBuildContext {
+    BbrsSessionBuildContext {
         config,
         team,
         belongs_to_team,
@@ -480,9 +480,9 @@ fn build_aionrs_context(
 /// `default_permission_mode` semantics (spec §7.1/§7.2). Callers must ensure
 /// team-bound sessions never reach here.
 fn apply_runtime_permission_seed(
-    seed: AionrsRuntimePermissionSeed,
+    seed: BbrsRuntimePermissionSeed,
     row: &ConversationRow,
-    config: &mut AionrsBuildExtra,
+    config: &mut BbrsBuildExtra,
 ) {
     // `fixed` (and any unknown mode): keep the create-time seed
     // (== create-time default_permission_value); never adopt the runtime
@@ -495,7 +495,7 @@ fn apply_runtime_permission_seed(
     if let Some(resolved) = seed.resolved_permission_value.filter(|value| !value.is_empty()) {
         debug!(
             conversation_id = %row.id,
-            "session_context: aionrs rebuild seeded from resolved runtime permission"
+            "session_context: bbrs rebuild seeded from resolved runtime permission"
         );
         config.session_mode = Some(resolved);
     }
@@ -519,7 +519,7 @@ fn apply_team_seed_to_acp_config(team: &Option<TeamSessionBinding>, config: &mut
     }
 }
 
-fn apply_team_seed_to_aionrs_config(team: &Option<TeamSessionBinding>, config: &mut AionrsBuildExtra) {
+fn apply_team_seed_to_bbrs_config(team: &Option<TeamSessionBinding>, config: &mut BbrsBuildExtra) {
     let Some(team) = team else {
         return;
     };
@@ -884,10 +884,10 @@ mod tests {
         }
     }
 
-    fn aionrs_context(context: AgentSessionContext) -> AionrsSessionBuildContext {
+    fn bbrs_context(context: AgentSessionContext) -> BbrsSessionBuildContext {
         match context.kind {
-            AgentSessionKind::Aionrs(aionrs) => *aionrs,
-            other => panic!("expected Aionrs context, got {other:?}"),
+            AgentSessionKind::Bbrs(bbrs) => *bbrs,
+            other => panic!("expected Bbrs context, got {other:?}"),
         }
     }
 
@@ -1164,15 +1164,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn aionrs_team_extra_is_exposed_as_typed_context() {
+    async fn bbrs_team_extra_is_exposed_as_typed_context() {
         let repos = setup().await;
         let row = row(
-            "aionrs",
+            "bbrs",
             serde_json::json!({
                 "teamId": "team-2",
                 "slot_id": "worker-1",
                 "role": "teammate",
-                "backend": "aionrs",
+                "backend": "bbrs",
                 "session_mode": "yolo",
                 "team_mcp_stdio_config": {
                     "team_id": "team-2",
@@ -1192,29 +1192,29 @@ mod tests {
         let team = context.team.as_ref().expect("team context");
         assert_eq!(team.team_id, "team-2");
         assert_eq!(team.slot_id.as_deref(), Some("worker-1"));
-        assert_eq!(team.runtime_seed.backend.as_deref(), Some("aionrs"));
+        assert_eq!(team.runtime_seed.backend.as_deref(), Some("bbrs"));
         assert_eq!(team.mcp.as_ref().unwrap().stdio.port, 5252);
 
-        let aionrs = aionrs_context(context);
-        assert!(aionrs.belongs_to_team);
-        assert_eq!(aionrs.config.team_mcp_stdio_config.unwrap().port, 5252);
+        let bbrs = bbrs_context(context);
+        assert!(bbrs.belongs_to_team);
+        assert_eq!(bbrs.config.team_mcp_stdio_config.unwrap().port, 5252);
     }
 
     #[tokio::test]
-    async fn aionrs_extra_user_id_is_overridden_by_conversation_owner() {
+    async fn bbrs_extra_user_id_is_overridden_by_conversation_owner() {
         let repos = setup().await;
-        let row = row("aionrs", serde_json::json!({ "user_id": "other-user" }), None);
+        let row = row("bbrs", serde_json::json!({ "user_id": "other-user" }), None);
 
         let context = repos.builder().build(&row).await.unwrap();
-        let aionrs = aionrs_context(context);
-        assert_eq!(aionrs.config.user_id.as_deref(), Some("user-1"));
+        let bbrs = bbrs_context(context);
+        assert_eq!(bbrs.config.user_id.as_deref(), Some("user-1"));
     }
 
     #[tokio::test]
-    async fn aionrs_uses_conversation_model_and_ignores_legacy_extra_model() {
+    async fn bbrs_uses_conversation_model_and_ignores_legacy_extra_model() {
         let repos = setup().await;
         let row = row(
-            "aionrs",
+            "bbrs",
             serde_json::json!({
                 "model": { "provider_id": "wrong", "model": "wrong-model" }
             }),
@@ -1234,12 +1234,12 @@ mod tests {
     #[tokio::test]
     async fn workspace_empty_uses_auto_path_and_is_not_custom() {
         let repos = setup().await;
-        let row = row("aionrs", serde_json::json!({}), None);
+        let row = row("bbrs", serde_json::json!({}), None);
 
         let context = repos.builder().build(&row).await.unwrap();
         assert!(!context.workspace.is_custom);
         assert!(context.workspace.stored_path.is_empty());
-        assert!(context.workspace.path.ends_with("aionrs-temp-conv-1"));
+        assert!(context.workspace.path.ends_with("bbrs-temp-conv-1"));
     }
 
     #[tokio::test]
@@ -1248,7 +1248,7 @@ mod tests {
         let custom = repos.workspace_root.join("custom-workspace");
         std::fs::create_dir_all(&custom).unwrap();
         let row = row(
-            "aionrs",
+            "bbrs",
             serde_json::json!({ "workspace": custom.to_string_lossy().to_string() }),
             None,
         );
@@ -1337,7 +1337,7 @@ mod tests {
         let captured = capture_logs(Level::WARN, || {
             runtime.block_on(async {
                 let repos = setup().await;
-                let row = row("aionrs", serde_json::json!({ "workspace": raw_path }), None);
+                let row = row("bbrs", serde_json::json!({ "workspace": raw_path }), None);
 
                 let err = repos.builder().build(&row).await.unwrap_err();
                 assert!(matches!(err, ConversationError::WorkspacePathRuntimeUnavailable { .. }));
@@ -1387,54 +1387,54 @@ mod tests {
         }
     }
 
-    fn aionrs_seed(mode: &str, resolved: Option<&str>) -> AionrsRuntimePermissionSeed {
-        AionrsRuntimePermissionSeed {
+    fn bbrs_seed(mode: &str, resolved: Option<&str>) -> BbrsRuntimePermissionSeed {
+        BbrsRuntimePermissionSeed {
             default_permission_mode: mode.to_owned(),
             resolved_permission_value: resolved.map(ToOwned::to_owned),
         }
     }
 
     #[test]
-    fn aionrs_auto_mode_rebuild_adopts_resolved_permission_value() {
+    fn bbrs_auto_mode_rebuild_adopts_resolved_permission_value() {
         // AC#1: auto happy path — runtime yolo survives rebuild.
-        let row = row("aionrs", serde_json::json!({ "session_mode": "default" }), None);
-        let ctx = build_aionrs_context(
+        let row = row("bbrs", serde_json::json!({ "session_mode": "default" }), None);
+        let ctx = build_bbrs_context(
             &row,
             serde_json::json!({ "session_mode": "default" }),
             None,
-            Some(aionrs_seed("auto", Some("yolo"))),
+            Some(bbrs_seed("auto", Some("yolo"))),
         );
         assert_eq!(ctx.config.session_mode.as_deref(), Some("yolo"));
     }
 
     #[test]
-    fn aionrs_auto_mode_resolved_overrides_create_time_seed() {
+    fn bbrs_auto_mode_resolved_overrides_create_time_seed() {
         // AC#2: existing-data compat — create-time non-yolo seed is overridden.
-        let row = row("aionrs", serde_json::json!({ "session_mode": "auto_edit" }), None);
-        let ctx = build_aionrs_context(
+        let row = row("bbrs", serde_json::json!({ "session_mode": "auto_edit" }), None);
+        let ctx = build_bbrs_context(
             &row,
             serde_json::json!({ "session_mode": "auto_edit" }),
             None,
-            Some(aionrs_seed("auto", Some("yolo"))),
+            Some(bbrs_seed("auto", Some("yolo"))),
         );
         assert_eq!(ctx.config.session_mode.as_deref(), Some("yolo"));
     }
 
     #[test]
-    fn aionrs_fixed_mode_ignores_resolved_permission_value() {
+    fn bbrs_fixed_mode_ignores_resolved_permission_value() {
         // AC#3: fixed safety gate — runtime residue must NOT escalate.
-        let row = row("aionrs", serde_json::json!({ "session_mode": "default" }), None);
-        let ctx = build_aionrs_context(
+        let row = row("bbrs", serde_json::json!({ "session_mode": "default" }), None);
+        let ctx = build_bbrs_context(
             &row,
             serde_json::json!({ "session_mode": "default" }),
             None,
-            Some(aionrs_seed("fixed", Some("yolo"))),
+            Some(bbrs_seed("fixed", Some("yolo"))),
         );
         assert_eq!(ctx.config.session_mode.as_deref(), Some("default"));
     }
 
     #[test]
-    fn aionrs_team_bound_session_ignores_resolved_permission_value() {
+    fn bbrs_team_bound_session_ignores_resolved_permission_value() {
         // Team-bound governance: keep team seed, never read resolved runtime value.
         let team = TeamSessionBinding::from_extra_value(&serde_json::json!({
             "teamId": "team-1",
@@ -1443,12 +1443,12 @@ mod tests {
             "session_mode": "auto_edit"
         }))
         .unwrap();
-        let row = row("aionrs", serde_json::json!({ "session_mode": "auto_edit" }), None);
-        let ctx = build_aionrs_context(
+        let row = row("bbrs", serde_json::json!({ "session_mode": "auto_edit" }), None);
+        let ctx = build_bbrs_context(
             &row,
             serde_json::json!({ "session_mode": "auto_edit" }),
             team,
-            Some(aionrs_seed("auto", Some("yolo"))),
+            Some(bbrs_seed("auto", Some("yolo"))),
         );
         assert_eq!(ctx.config.session_mode.as_deref(), Some("auto_edit"));
     }

@@ -35,16 +35,16 @@ use crate::dev_prompt_dump::{AgentFinalInputDump, dump_agent_final_input};
 use crate::error::AgentError;
 use crate::protocol::events::AgentStreamEvent;
 use crate::protocol::send_error::AgentSendError;
-use crate::types::{AionrsResolvedConfig, SendMessageData};
+use crate::types::{BbrsResolvedConfig, SendMessageData};
 
 use super::content::build_content_blocks;
-use super::error::{aionrs_engine_error_to_send_error, aionrs_runtime_error_summary};
+use super::error::{bbrs_engine_error_to_send_error, bbrs_runtime_error_summary};
 
 fn resolve_bb_config(cli_args: &CliArgs) -> Result<Config, AgentError> {
     let mut config =
         Config::resolve(cli_args).map_err(|e| AgentError::internal(format!("Config resolve failed: {e}")))?;
 
-    // BBUI owns the embedded runtime policy. Standalone aionrs max-token
+    // BBUI owns the embedded runtime policy. Standalone bbrs max-token
     // settings must not leak in from global or workspace config files.
     config.max_tokens = None;
     let default_transport = match config.provider {
@@ -59,7 +59,7 @@ fn resolve_bb_config(cli_args: &CliArgs) -> Result<Config, AgentError> {
 }
 
 #[derive(Clone, Debug)]
-struct AionrsFinalInputDumpContext {
+struct BbrsFinalInputDumpContext {
     dump_dir: PathBuf,
     provider: String,
     model: String,
@@ -71,15 +71,15 @@ struct AionrsFinalInputDumpContext {
     runtime_env: Vec<(String, String)>,
 }
 
-fn build_aionrs_final_input_dump_value(
+fn build_bbrs_final_input_dump_value(
     conversation_id: &str,
     workspace: &str,
-    context: &AionrsFinalInputDumpContext,
+    context: &BbrsFinalInputDumpContext,
     data: &SendMessageData,
 ) -> Value {
     serde_json::json!({
-        "kind": "aionrs-final-input",
-        "backend": "aionrs",
+        "kind": "bbrs-final-input",
+        "backend": "bbrs",
         "conversation_id": conversation_id,
         "session_id": "none",
         "msg_id": data.msg_id,
@@ -103,7 +103,7 @@ fn build_aionrs_final_input_dump_value(
     })
 }
 
-pub struct AionrsAgentManager {
+pub struct BbrsAgentManager {
     runtime: AgentRuntime,
     engine: Mutex<AgentEngine>,
     /// Static slash command metadata captured at bootstrap so UI lookups do
@@ -118,7 +118,7 @@ pub struct AionrsAgentManager {
     mcp_managers: Vec<Arc<McpManager>>,
     approval_manager: Arc<ToolApprovalManager>,
     confirmations: Arc<RwLock<Vec<Confirmation>>>,
-    final_input_dump: Option<AionrsFinalInputDumpContext>,
+    final_input_dump: Option<BbrsFinalInputDumpContext>,
     /// Signalled by `cancel()` to abort an in-flight `engine.run()` via
     /// `tokio::select!` in `send_message()`.
     cancel_notify: Arc<Notify>,
@@ -126,7 +126,7 @@ pub struct AionrsAgentManager {
     turn_finished_notify: Arc<Notify>,
 }
 
-impl Drop for AionrsAgentManager {
+impl Drop for BbrsAgentManager {
     fn drop(&mut self) {
         // McpManagers are held alive by the `mcp_managers` field specifically
         // so they outlive the agent's event loop. No explicit cleanup is needed
@@ -136,11 +136,11 @@ impl Drop for AionrsAgentManager {
     }
 }
 
-impl AionrsAgentManager {
+impl BbrsAgentManager {
     pub async fn new(
         conversation_id: String,
         workspace: String,
-        config_extra: AionrsResolvedConfig,
+        config_extra: BbrsResolvedConfig,
         resume_session: Option<Session>,
     ) -> Result<Self, AgentError> {
         let runtime = AgentRuntime::new(conversation_id.clone(), workspace.clone(), 128);
@@ -160,12 +160,12 @@ impl AionrsAgentManager {
             model = %config_extra.model,
             image_input_capability = ?image_input_capability,
             image_input_source = if image_input_override.is_some() { "provider_settings" } else { "catalog" },
-            "Resolved image input capability for Aionrs model"
+            "Resolved image input capability for Bbrs model"
         );
         let final_input_dump = config_extra
             .prompt_dump_dir
             .clone()
-            .map(|dump_dir| AionrsFinalInputDumpContext {
+            .map(|dump_dir| BbrsFinalInputDumpContext {
                 dump_dir,
                 provider: config_extra.provider.clone(),
                 model: config_extra.model.clone(),
@@ -225,7 +225,7 @@ impl AionrsAgentManager {
                 conversation_id = %conversation_id,
                 session_id = %session.id,
                 message_count = session.messages.len(),
-                "Resuming aionrs session"
+                "Resuming bbrs session"
             );
             bootstrap = bootstrap.resume(session);
         }
@@ -252,7 +252,7 @@ impl AionrsAgentManager {
             info!(
                 conversation_id = %conversation_id,
                 session_mode = mode_str,
-                "Aionrs initial session mode applied"
+                "Bbrs initial session mode applied"
             );
         }
 
@@ -303,18 +303,18 @@ impl AionrsAgentManager {
             ?reason,
             was_running,
             operation,
-            "Aionrs stop signal requested"
+            "Bbrs stop signal requested"
         );
 
         was_running
     }
 
-    fn dump_aionrs_final_input(&self, data: &SendMessageData) {
+    fn dump_bbrs_final_input(&self, data: &SendMessageData) {
         let Some(context) = self.final_input_dump.as_ref() else {
             return;
         };
 
-        let value = build_aionrs_final_input_dump_value(
+        let value = build_bbrs_final_input_dump_value(
             self.runtime.conversation_id(),
             self.runtime.workspace(),
             context,
@@ -326,8 +326,8 @@ impl AionrsAgentManager {
         match dump_agent_final_input(
             &context.dump_dir,
             AgentFinalInputDump {
-                kind: "aionrs-final-input",
-                backend: "aionrs",
+                kind: "bbrs-final-input",
+                backend: "bbrs",
                 conversation_id: self.runtime.conversation_id(),
                 session_id: None,
                 msg_id: Some(data.msg_id.as_str()),
@@ -357,9 +357,9 @@ impl AionrsAgentManager {
 }
 
 #[async_trait::async_trait]
-impl IAgentTask for AionrsAgentManager {
+impl IAgentTask for BbrsAgentManager {
     fn agent_type(&self) -> AgentType {
-        AgentType::Aionrs
+        AgentType::Bbrs
     }
 
     fn conversation_id(&self) -> &str {
@@ -388,22 +388,22 @@ impl IAgentTask for AionrsAgentManager {
             conversation_id = %self.runtime.conversation_id(),
             msg_id = %data.msg_id,
             turn_id = data.turn_id.as_deref().unwrap_or("none"),
-            "Aionrs send_message started"
+            "Bbrs send_message started"
         );
         self.runtime.bump_activity();
         self.runtime.reset_for_new_turn(ConversationStatus::Running);
-        self.dump_aionrs_final_input(&data);
+        self.dump_bbrs_final_input(&data);
 
         // Keep attachment paths in the provider-independent history. Images
-        // are loaded on demand by aionrs's ViewImage tool.
+        // are loaded on demand by bbrs's ViewImage tool.
         debug!(
             attachment_count = data.files.len(),
-            "Building structured Aionrs content blocks"
+            "Building structured Bbrs content blocks"
         );
         let content_blocks = build_content_blocks(&data.content, &data.files);
         debug!(
             block_count = content_blocks.len(),
-            "Built structured Aionrs content blocks"
+            "Built structured Bbrs content blocks"
         );
 
         // One anchor for both history stores: the conversation-layer turn id
@@ -428,7 +428,7 @@ impl IAgentTask for AionrsAgentManager {
             _ = self.cancel_notify.notified() => {
                 info!(
                     conversation_id = %self.runtime.conversation_id(),
-                    "Aionrs engine.run() cancelled by stop signal"
+                    "Bbrs engine.run() cancelled by stop signal"
                 );
                 engine.abort_current_turn("Tool execution canceled by user");
                 None
@@ -443,22 +443,22 @@ impl IAgentTask for AionrsAgentManager {
                 info!(
                     conversation_id = %self.runtime.conversation_id(),
                     elapsed_ms,
-                    "Aionrs engine.run() completed, emitting Finish"
+                    "Bbrs engine.run() completed, emitting Finish"
                 );
                 self.runtime.emit_finish(None);
                 Ok(())
             }
             Some(Err(e)) => {
-                let summary = aionrs_runtime_error_summary(&e);
+                let summary = bbrs_runtime_error_summary(&e);
                 error!(
                     conversation_id = %self.runtime.conversation_id(),
                     elapsed_ms,
                     error = %ErrorChain(&e),
-                    "Aionrs engine.run() failed, emitting Error"
+                    "Bbrs engine.run() failed, emitting Error"
                 );
                 error!(
                     target: "bb_feedback_diagnostics",
-                    diagnostic_event = "feedback.runtime.aionrs_error",
+                    diagnostic_event = "feedback.runtime.bbrs_error",
                     conversation_id = %self.runtime.conversation_id(),
                     msg_id = %data.msg_id,
                     turn_id = data.turn_id.as_deref().unwrap_or("none"),
@@ -468,9 +468,9 @@ impl IAgentTask for AionrsAgentManager {
                     http_status = summary.http_status,
                     failure_count = summary.failure_count,
                     failure_limit = summary.failure_limit,
-                    "feedback.runtime.aionrs_error"
+                    "feedback.runtime.bbrs_error"
                 );
-                let send_error = aionrs_engine_error_to_send_error(&e);
+                let send_error = bbrs_engine_error_to_send_error(&e);
                 self.runtime.emit_error_data(send_error.stream_error().clone());
                 Err(send_error)
             }
@@ -494,7 +494,7 @@ impl IAgentTask for AionrsAgentManager {
     }
 }
 
-impl AionrsAgentManager {
+impl BbrsAgentManager {
     pub fn kill_and_wait(&self, reason: Option<AgentKillReason>) -> Pin<Box<dyn Future<Output = ()> + Send>> {
         let was_running = self.request_stop(reason, "kill");
         let turn_finished_notify = Arc::clone(&self.turn_finished_notify);
@@ -513,16 +513,16 @@ impl AionrsAgentManager {
             {
                 warn!(
                     conversation_id,
-                    "Timed out waiting for aionrs turn to finish after kill"
+                    "Timed out waiting for bbrs turn to finish after kill"
                 );
             }
         })
     }
 }
 
-/// Aionrs-specific operations reached through `AgentInstance::Aionrs(..)`
+/// Bbrs-specific operations reached through `AgentInstance::Bbrs(..)`
 /// matches in the routes + services.
-impl AionrsAgentManager {
+impl BbrsAgentManager {
     pub fn confirm(&self, _msg_id: &str, call_id: &str, data: Value, always_allow: bool) -> Result<(), AgentError> {
         if let Ok(mut confs) = self.confirmations.write() {
             confs.retain(|c| c.call_id != call_id);
@@ -537,7 +537,7 @@ impl AionrsAgentManager {
             call_id,
             value,
             always_allow,
-            "Aionrs confirm"
+            "Bbrs confirm"
         );
 
         if is_cancel {
@@ -580,14 +580,14 @@ impl AionrsAgentManager {
             conversation_id = %self.runtime.conversation_id(),
             from = prev,
             to = mode,
-            "Aionrs session mode switched"
+            "Bbrs session mode switched"
         );
         Ok(())
     }
 
     pub async fn config_options(&self) -> Result<GetConfigOptionsResponse, AgentError> {
         Ok(GetConfigOptionsResponse {
-            config_options: vec![aionrs_mode_config_option(self.approval_manager.current_mode())],
+            config_options: vec![bbrs_mode_config_option(self.approval_manager.current_mode())],
         })
     }
 
@@ -595,12 +595,12 @@ impl AionrsAgentManager {
         let option_id = option_id.trim();
         let value = value.trim();
 
-        if option_id != AIONRS_MODE_OPTION_ID {
+        if option_id != BBRS_MODE_OPTION_ID {
             return Err(AgentError::bad_request(format!(
                 "Config option '{option_id}' is not available"
             )));
         }
-        if !is_aionrs_session_mode(value) {
+        if !is_bbrs_session_mode(value) {
             return Err(AgentError::bad_request(format!(
                 "Value '{value}' is not selectable for config option '{option_id}'"
             )));
@@ -618,15 +618,15 @@ impl AionrsAgentManager {
     }
 }
 
-const AIONRS_MODE_OPTION_ID: &str = "mode";
+const BBRS_MODE_OPTION_ID: &str = "mode";
 
-fn is_aionrs_session_mode(s: &str) -> bool {
+fn is_bbrs_session_mode(s: &str) -> bool {
     matches!(s, "default" | "auto_edit" | "yolo")
 }
 
-fn aionrs_mode_config_option(current_value: String) -> AcpConfigOptionDto {
+fn bbrs_mode_config_option(current_value: String) -> AcpConfigOptionDto {
     AcpConfigOptionDto {
-        id: AIONRS_MODE_OPTION_ID.to_owned(),
+        id: BBRS_MODE_OPTION_ID.to_owned(),
         name: Some("Mode".to_owned()),
         label: None,
         description: None,
@@ -634,14 +634,14 @@ fn aionrs_mode_config_option(current_value: String) -> AcpConfigOptionDto {
         option_type: "select".to_owned(),
         current_value: Some(current_value),
         options: vec![
-            aionrs_mode_select_option("default", "Default"),
-            aionrs_mode_select_option("auto_edit", "Auto Edit"),
-            aionrs_mode_select_option("yolo", "YOLO"),
+            bbrs_mode_select_option("default", "Default"),
+            bbrs_mode_select_option("auto_edit", "Auto Edit"),
+            bbrs_mode_select_option("yolo", "YOLO"),
         ],
     }
 }
 
-fn aionrs_mode_select_option(value: &str, name: &str) -> AcpConfigSelectOptionDto {
+fn bbrs_mode_select_option(value: &str, name: &str) -> AcpConfigSelectOptionDto {
     AcpConfigSelectOptionDto {
         value: value.to_owned(),
         name: Some(name.to_owned()),

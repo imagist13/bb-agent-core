@@ -257,7 +257,7 @@ async fn management_endpoint_keeps_deprecated_runtime_rows_for_diagnostics() {
 
     for (id, agent_type) in [
         ("test-visible-acp", "acp"),
-        ("test-visible-aionrs", "aionrs"),
+        ("test-visible-bbrs", "bbrs"),
         ("test-visible-openclaw", "openclaw-gateway"),
         ("test-visible-nanobot", "nanobot"),
         ("test-visible-remote", "remote"),
@@ -277,7 +277,7 @@ async fn management_endpoint_keeps_deprecated_runtime_rows_for_diagnostics() {
     let types: Vec<&str> = agents.iter().filter_map(|agent| agent["agent_type"].as_str()).collect();
 
     assert!(types.contains(&"acp"));
-    assert!(types.contains(&"aionrs"));
+    assert!(types.contains(&"bbrs"));
     assert!(types.contains(&"openclaw-gateway"));
     assert!(types.contains(&"nanobot"));
     assert!(types.contains(&"remote"));
@@ -348,8 +348,8 @@ async fn agent_logos_endpoint_returns_backend_to_logo_catalog() {
     );
 
     // bbdev has no vendor `backend` (NULL); it must still be keyed by its
-    // agent_type ("aionrs") so aionrs conversations resolve a logo.
-    assert_eq!(logo_for("aionrs").as_deref(), Some("/api/assets/logos/brand/aion.svg"));
+    // agent_type ("bbrs") so bbrs conversations resolve a logo.
+    assert_eq!(logo_for("bbrs").as_deref(), Some("/api/assets/logos/brand/bbrs.svg"));
 
     // Every entry carries a non-empty backend + logo, and backends are unique.
     let mut seen = std::collections::HashSet::new();
@@ -378,7 +378,7 @@ async fn agent_logos_endpoint_includes_disabled_and_missing_rows() {
         .repo_handle()
         .upsert(&UpsertAgentMetadataParams {
             id: "logo-only-row",
-            icon: Some("/api/assets/logos/brand/aion.svg"),
+            icon: Some("/api/assets/logos/brand/bbrs.svg"),
             name: "Logo Only",
             name_i18n: None,
             description: None,
@@ -421,7 +421,7 @@ async fn agent_logos_endpoint_includes_disabled_and_missing_rows() {
         entry.is_some(),
         "disabled row with an icon must still appear in the logo catalog"
     );
-    assert_eq!(entry.unwrap()["logo"], "/api/assets/logos/brand/aion.svg");
+    assert_eq!(entry.unwrap()["logo"], "/api/assets/logos/brand/bbrs.svg");
 }
 
 // ── Message flow with mock agent ────────────────────────────────
@@ -746,10 +746,10 @@ async fn npx_bridged_agent_rejects_command_override() {
 }
 
 #[tokio::test]
-async fn internal_aion_cli_rejects_overrides() {
+async fn internal_bbrs_rejects_overrides() {
     let (mut app, services, _mock_tm) = build_app_with_mock_tasks().await;
     let (token, csrf) = setup_and_login(&mut app, &services, "admin", "Pass123!").await;
-    upsert_visible_agent_metadata(&services, "632f31d2", "aionrs").await;
+    upsert_visible_agent_metadata(&services, "632f31d2", "bbrs").await;
     services.agent_registry.hydrate().await.unwrap();
     services.agent_registry.refresh_availability().await;
 

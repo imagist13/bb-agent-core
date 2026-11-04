@@ -35,11 +35,11 @@ to reply.
 When the user typed `@@`, their message carries a block like:
 
 ```
-[[AION_SESSIONS]]
+[[BB_SESSIONS]]
 To deliver to the conversations below, use the session-message skill (address by conversation id); if it is unavailable, run `"$BB_HELPER_BIN" session capabilities` for the delivery contract.
 重构-鉴权模块	conv_019f…	workspace: same
 文档站改版	conv_01a0…	workspace: /Users/x/docs (differs from yours)
-[[/AION_SESSIONS]]
+[[/BB_SESSIONS]]
 ```
 
 The first line is a hint that this skill is how to deliver, with a fallback to
@@ -62,12 +62,12 @@ JSON
 A delivered message arrives with this block at the top:
 
 ```
-[[AION_SESSION_MESSAGE]]
+[[BB_SESSION_MESSAGE]]
 from: 重构-鉴权模块	conv_019f…
 workspace: same
 reply_to: conv_019f…	(reply: session send-message, to=reply_to)
 If the session-message skill is unavailable, run `"$BB_HELPER_BIN" session capabilities` for the full delivery contract.
-[[/AION_SESSION_MESSAGE]]
+[[/BB_SESSION_MESSAGE]]
 ```
 
 Reply by sending to `reply_to` with the same command:

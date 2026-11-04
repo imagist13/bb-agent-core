@@ -12,7 +12,7 @@ use super::*;
 use crate::agent_task::IAgentTask;
 use crate::protocol::events::FinishEventData;
 
-async fn assert_no_stop_signal(agent: &AionrsAgentManager) {
+async fn assert_no_stop_signal(agent: &BbrsAgentManager) {
     let notified = agent.cancel_notify.notified();
     tokio::pin!(notified);
 
@@ -22,8 +22,8 @@ async fn assert_no_stop_signal(agent: &AionrsAgentManager) {
     );
 }
 
-fn make_test_config() -> AionrsResolvedConfig {
-    AionrsResolvedConfig {
+fn make_test_config() -> BbrsResolvedConfig {
+    BbrsResolvedConfig {
         provider: "anthropic".into(),
         api_key: "sk-test-key".into(),
         model: "claude-sonnet-4-20250514".into(),
@@ -34,7 +34,7 @@ fn make_test_config() -> AionrsResolvedConfig {
         max_tool_call_malformed_turns: None,
         max_tool_call_failure_turns: None,
         compat_overrides: Default::default(),
-        session_directory: env::temp_dir().join("aionrs-test-sessions"),
+        session_directory: env::temp_dir().join("bbrs-test-sessions"),
         session_mode: None,
         skills: Vec::new(),
         extra_mcp_servers: HashMap::new(),
@@ -67,7 +67,7 @@ fn make_cli_args(project_dir: PathBuf, provider: &str, model: &str) -> CliArgs {
 fn resolve_bb_config_discards_standalone_max_token_settings() {
     let project = tempfile::tempdir().unwrap();
     fs::write(
-        project.path().join(".aionrs.toml"),
+        project.path().join(".bbrs.toml"),
         r#"
 [default]
 max_tokens = 1234
@@ -96,7 +96,7 @@ max_tokens = 3456
 fn resolve_bb_config_keeps_builtin_provider_max_token_policy() {
     let project = tempfile::tempdir().unwrap();
     fs::write(
-        project.path().join(".aionrs.toml"),
+        project.path().join(".bbrs.toml"),
         r#"
 [providers.anthropic.compat]
 default_max_tokens = 42
@@ -118,7 +118,7 @@ max_tokens = 42
 }
 
 #[test]
-fn aionrs_final_input_dump_value_contains_raw_split_input_and_context() {
+fn bbrs_final_input_dump_value_contains_raw_split_input_and_context() {
     let mut mcp_env = HashMap::new();
     mcp_env.insert("TOKEN".to_owned(), "raw-token-value".to_owned());
 
@@ -137,7 +137,7 @@ fn aionrs_final_input_dump_value_contains_raw_split_input_and_context() {
         },
     );
 
-    let context = AionrsFinalInputDumpContext {
+    let context = BbrsFinalInputDumpContext {
         dump_dir: PathBuf::from("/tmp/prompt-dumps"),
         provider: "openai".to_owned(),
         model: "gpt-test".to_owned(),
@@ -150,19 +150,19 @@ fn aionrs_final_input_dump_value_contains_raw_split_input_and_context() {
     };
     let data = SendMessageData {
         content: "team wake raw content".to_owned(),
-        msg_id: "msg-aionrs-final".to_owned(),
-        turn_id: Some("turn-aionrs-final".to_owned()),
+        msg_id: "msg-bbrs-final".to_owned(),
+        turn_id: Some("turn-bbrs-final".to_owned()),
         files: Vec::new(),
         inject_skills: Vec::new(),
     };
 
-    let value = build_aionrs_final_input_dump_value("conv-aionrs", "/workspace", &context, &data);
+    let value = build_bbrs_final_input_dump_value("conv-bbrs", "/workspace", &context, &data);
 
-    assert_eq!(value["kind"], "aionrs-final-input");
-    assert_eq!(value["backend"], "aionrs");
-    assert_eq!(value["conversation_id"], "conv-aionrs");
-    assert_eq!(value["msg_id"], "msg-aionrs-final");
-    assert_eq!(value["turn_id"], "turn-aionrs-final");
+    assert_eq!(value["kind"], "bbrs-final-input");
+    assert_eq!(value["backend"], "bbrs");
+    assert_eq!(value["conversation_id"], "conv-bbrs");
+    assert_eq!(value["msg_id"], "msg-bbrs-final");
+    assert_eq!(value["turn_id"], "turn-bbrs-final");
     assert_eq!(value["input"]["system_prompt"], "assistant rule raw");
     assert_eq!(value["input"]["user_content"], "team wake raw content");
     assert_eq!(value["resolved_context"]["provider"], "openai");
@@ -177,34 +177,34 @@ fn aionrs_final_input_dump_value_contains_raw_split_input_and_context() {
 }
 
 #[tokio::test]
-async fn aionrs_agent_returns_correct_type() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_returns_correct_type() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
-    assert_eq!(agent.agent_type(), AgentType::Aionrs);
+    assert_eq!(agent.agent_type(), AgentType::Bbrs);
     assert_eq!(agent.workspace(), "/project");
     assert_eq!(agent.conversation_id(), "conv-1");
 }
 
 #[tokio::test]
-async fn aionrs_agent_initial_status_is_pending() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_initial_status_is_pending() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     assert_eq!(agent.status(), Some(ConversationStatus::Pending));
 }
 
 #[tokio::test]
-async fn aionrs_agent_subscribe_returns_receiver() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_subscribe_returns_receiver() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     let _rx = agent.subscribe();
 }
 
 #[tokio::test]
-async fn aionrs_agent_kill_succeeds() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_kill_succeeds() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     assert!(agent.kill(None).is_ok());
@@ -213,16 +213,16 @@ async fn aionrs_agent_kill_succeeds() {
 }
 
 #[tokio::test]
-async fn aionrs_agent_kill_with_reason_succeeds() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_kill_with_reason_succeeds() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     assert!(agent.kill(Some(AgentKillReason::IdleTimeout)).is_ok());
 }
 
 #[tokio::test]
-async fn aionrs_agent_kill_running_turn_sends_stop_signal() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_kill_running_turn_sends_stop_signal() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     agent.runtime.reset_for_new_turn(ConversationStatus::Running);
@@ -241,8 +241,8 @@ async fn aionrs_agent_kill_running_turn_sends_stop_signal() {
 }
 
 #[tokio::test]
-async fn aionrs_agent_kill_and_wait_waits_for_running_turn_terminal() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_kill_and_wait_waits_for_running_turn_terminal() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     agent.runtime.reset_for_new_turn(ConversationStatus::Running);
@@ -263,8 +263,8 @@ async fn aionrs_agent_kill_and_wait_waits_for_running_turn_terminal() {
 }
 
 #[tokio::test]
-async fn aionrs_agent_kill_idle_turn_does_not_leave_stale_stop_signal() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_kill_idle_turn_does_not_leave_stale_stop_signal() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
 
@@ -276,16 +276,16 @@ async fn aionrs_agent_kill_idle_turn_does_not_leave_stale_stop_signal() {
 }
 
 #[tokio::test]
-async fn aionrs_agent_confirmations_initially_empty() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_confirmations_initially_empty() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     assert!(agent.get_confirmations().is_empty());
 }
 
 #[tokio::test]
-async fn aionrs_agent_get_slash_commands_does_not_wait_for_engine_lock() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_get_slash_commands_does_not_wait_for_engine_lock() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
 
@@ -299,8 +299,8 @@ async fn aionrs_agent_get_slash_commands_does_not_wait_for_engine_lock() {
 }
 
 #[tokio::test]
-async fn aionrs_agent_check_approval_returns_false_by_default() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
+async fn bbrs_agent_check_approval_returns_false_by_default() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     assert!(!agent.check_approval("any_action", None));
@@ -308,7 +308,7 @@ async fn aionrs_agent_check_approval_returns_false_by_default() {
 
 #[tokio::test]
 async fn stop_only_signals_in_flight_run() {
-    let agent = AionrsAgentManager::new("conv-stop".into(), "/project".into(), make_test_config(), None)
+    let agent = BbrsAgentManager::new("conv-stop".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     let mut rx = agent.subscribe();
@@ -322,7 +322,7 @@ async fn stop_only_signals_in_flight_run() {
 
 #[tokio::test]
 async fn runtime_can_emit_error_and_finish() {
-    let agent = AionrsAgentManager::new("conv-err".into(), "/project".into(), make_test_config(), None)
+    let agent = BbrsAgentManager::new("conv-err".into(), "/project".into(), make_test_config(), None)
         .await
         .unwrap();
     let mut rx = agent.subscribe();

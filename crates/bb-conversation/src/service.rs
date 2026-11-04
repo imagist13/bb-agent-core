@@ -58,7 +58,7 @@ use crate::convert::{
     row_to_message_response_compact, row_to_response, row_to_response_with_extra, search_row_to_item, string_to_enum,
 };
 use crate::error::ConversationError;
-use crate::session_context::{AionrsRuntimePermissionSeed, SessionContextBuilder};
+use crate::session_context::{BbrsRuntimePermissionSeed, SessionContextBuilder};
 use crate::session_mentions;
 use crate::skill_resolver::SkillResolver;
 use crate::skill_snapshot::{backfill_skills_if_missing, compute_initial_skills};
@@ -250,7 +250,7 @@ struct McpSupportPolicy {
 }
 
 impl McpSupportPolicy {
-    const AIONRS: Self = Self {
+    const BBRS: Self = Self {
         stdio: true,
         http: true,
         sse: true,
@@ -330,7 +330,7 @@ pub struct ConversationService {
     assistant_state_repo: Arc<RwLock<Option<Arc<dyn IAssistantOverlayRepository>>>>,
     assistant_preference_repo: Arc<RwLock<Option<Arc<dyn IAssistantPreferenceRepository>>>>,
     /// Only the agent-facing `conversation create` path reads this, to match an
-    /// aionrs assistant's default model to one of the user's providers.
+    /// bbrs assistant's default model to one of the user's providers.
     provider_repo: Arc<RwLock<Option<Arc<dyn IProviderRepository>>>>,
     assistant_dispatcher: Arc<RwLock<Option<Arc<dyn AssistantRuleDispatcher>>>>,
     agent_availability_feedback: Arc<RwLock<Option<Arc<dyn AgentAvailabilityFeedbackPort>>>>,
@@ -517,7 +517,7 @@ impl ConversationService {
     }
 
     /// Resolve a send's file attachments to absolute paths and re-inline them
-    /// into the message content (`[[AION_FILES]]` form) at the send boundary.
+    /// into the message content (`[[BB_FILES]]` form) at the send boundary.
     /// Atomic — a bad reference fails the whole send. Empty `files` is a no-op
     /// (content unchanged), so callers without attachments never need the
     /// project service.
@@ -550,10 +550,10 @@ impl ConversationService {
             })
     }
 
-    /// Resolve `@@` conversation references into the `[[AION_SESSIONS]]` block
+    /// Resolve `@@` conversation references into the `[[BB_SESSIONS]]` block
     /// appended to the message content.
     ///
-    /// Atomic like `[[AION_FILES]]`: any bad reference (missing, another
+    /// Atomic like `[[BB_FILES]]`: any bad reference (missing, another
     /// user's, or team-owned) fails the whole message. Name and workspace come
     /// from the row — never from the client.
     pub async fn resolve_session_mentions(
@@ -686,7 +686,7 @@ impl ConversationService {
     /// TITLE-ONLY watcher: pi/omp emit `session_info_update` at session-open
     /// (no turn running) and ~1ms before the turn's Finish (racing the relay's
     /// exit), so only a persistent consumer sees them; their other frames keep
-    /// the existing ACP delivery paths untouched. aionrs/test instances emit no
+    /// the existing ACP delivery paths untouched. bbrs/test instances emit no
     /// agent titles and get none.
     pub(crate) fn ensure_background_watcher(&self, user_id: &str, conversation_id: &str, agent: &AgentInstance) {
         let (instance_ptr, title_only) = match agent {
@@ -1089,27 +1089,27 @@ impl ConversationService {
             });
         }
 
-        // Type-aware rule: top-level `model` is aionrs-only. Other agent types
+        // Type-aware rule: top-level `model` is bbrs-only. Other agent types
         // carry model/mode via `extra` (see spec 2026-05-12). Reject early so
         // clients that still ship the legacy shape get a loud 400 instead of
         // a silent write to a column nobody reads.
-        if effective_type != AgentType::Aionrs && req.model.is_some() {
+        if effective_type != AgentType::Bbrs && req.model.is_some() {
             return Err(ConversationError::BadRequest {
                 reason: format!(
-                    "top-level `model` is only accepted for aionrs conversations; pass model via `extra` for {}",
+                    "top-level `model` is only accepted for bbrs conversations; pass model via `extra` for {}",
                     effective_type.serde_name()
                 ),
             });
         }
 
-        // aionrs source-of-truth rule: top-level `model` wins. If an older client
+        // bbrs source-of-truth rule: top-level `model` wins. If an older client
         // still packs `extra.model`, strip it before persist so the stored row
         // has a single canonical model representation.
-        if effective_type == AgentType::Aionrs
+        if effective_type == AgentType::Bbrs
             && let Some(obj) = extra.as_object_mut()
             && obj.remove("model").is_some()
         {
-            warn!("aionrs create: stripped legacy `extra.model`; top-level `model` is canonical");
+            warn!("bbrs create: stripped legacy `extra.model`; top-level `model` is canonical");
         }
 
         // Determine whether the user chose this workspace ("custom") or we
@@ -1236,7 +1236,7 @@ impl ConversationService {
                         );
                         obj.remove("preset_rules");
                     }
-                    AgentType::Aionrs => {
+                    AgentType::Bbrs => {
                         obj.insert(
                             "preset_rules".to_owned(),
                             serde_json::Value::String(snapshot.rules.content.clone()),
@@ -2184,13 +2184,13 @@ impl ConversationService {
         // Fork + prompt capabilities: detail-path-only post-fill (list stays
         // N+1-free). Best-effort — a lookup failure just hides the fork entry
         // point / media hint. acp_session-backed agents resolve via their
-        // acp_session row; the builtin aionrs agent has no such row, so its
+        // acp_session row; the builtin bbrs agent has no such row, so its
         // identity comes from the assistant snapshot (same fallback fork()
         // uses).
         let capability_agent_id = match self.acp_session_repo.get_for_user(user_id, id).await {
             Ok(Some(acp_row)) => Some(acp_row.agent_id),
-            Ok(None) if row_agent_type == Some(AgentType::Aionrs) => {
-                self.aionrs_capability_agent_id(user_id, id).await.ok()
+            Ok(None) if row_agent_type == Some(AgentType::Bbrs) => {
+                self.bbrs_capability_agent_id(user_id, id).await.ok()
             }
             _ => None,
         };
@@ -2318,13 +2318,13 @@ impl ConversationService {
             });
         }
 
-        // Type-aware rule: top-level `model` is aionrs-only. For non-aionrs
+        // Type-aware rule: top-level `model` is bbrs-only. For non-bbrs
         // conversations, model/mode must be updated via `extra` (see spec
         // 2026-05-12).
-        if existing_type != AgentType::Aionrs && req.model.is_some() {
+        if existing_type != AgentType::Bbrs && req.model.is_some() {
             return Err(ConversationError::BadRequest {
                 reason: format!(
-                    "top-level `model` is only accepted for aionrs conversations; pass model via `extra` for {}",
+                    "top-level `model` is only accepted for bbrs conversations; pass model via `extra` for {}",
                     existing.r#type
                 ),
             });
@@ -2332,18 +2332,18 @@ impl ConversationService {
 
         let now = now_ms();
 
-        // Merge extra if provided. For aionrs, strip `extra.model` post-merge
+        // Merge extra if provided. For bbrs, strip `extra.model` post-merge
         // so the row keeps a single canonical model source (top-level column).
         let merged_extra = if let Some(new_extra) = &req.extra {
             let mut existing_extra: serde_json::Value =
                 serde_json::from_str(&existing.extra).unwrap_or_else(|_| serde_json::json!({}));
             merge_json(&mut existing_extra, new_extra);
             strip_request_owner_user_id(&mut existing_extra);
-            if existing_type == AgentType::Aionrs
+            if existing_type == AgentType::Bbrs
                 && let Some(obj) = existing_extra.as_object_mut()
                 && obj.remove("model").is_some()
             {
-                warn!("aionrs update: stripped legacy `extra.model` from merged extra");
+                warn!("bbrs update: stripped legacy `extra.model` from merged extra");
             }
             if new_extra.get("workspace").is_some() {
                 normalize_workspace_extra(&mut existing_extra)?;
@@ -2526,7 +2526,7 @@ impl ConversationService {
     }
 
     /// Whether this owned conversation has the ACP session row required for
-    /// an in-place Fresh-session reset. AionRS conversations intentionally do
+    /// an in-place Fresh-session reset. bbrs conversations intentionally do
     /// not create `acp_session` state and therefore return `false`.
     pub async fn supports_acp_context_reset(
         &self,
@@ -2701,7 +2701,7 @@ impl ConversationService {
     /// workspace — claude keys on-disk sessions by cwd), copies the visible
     /// history, and returns. The BACKEND session materializes lazily on the
     /// fork's first open (`SessionSpec::Fork` / ACP `session/fork` / for the
-    /// builtin aionrs agent, `SessionManager::fork_from` in the aionrs
+    /// builtin bbrs agent, `SessionManager::fork_from` in the bbrs
     /// factory — its session store is keyed by conversation id, so the parent
     /// conversation id is the session anchor and no acp_session row exists);
     /// the frontend calls `POST {new_id}/runtime/ensure` right after to
@@ -2739,8 +2739,8 @@ impl ConversationService {
 
         // Capability gate + parent session anchor. acp_session-backed agents
         // (claude/codex/ACP) carry both on their acp_session row. The builtin
-        // aionrs agent owns no acp_session row: its session store is keyed by
-        // conversation id (the aionrs factory loads
+        // bbrs agent owns no acp_session row: its session store is keyed by
+        // conversation id (the bbrs factory loads
         // `SessionManager::load(<conversation_id>)`), so the parent
         // conversation id IS the session anchor, and the agent identity comes
         // from the assistant snapshot.
@@ -2756,8 +2756,8 @@ impl ConversationService {
                 })?;
                 (acp_row.agent_id.clone(), session_id)
             }
-            None if parse_agent_type_from_row(&parent) == Some(AgentType::Aionrs) => {
-                let agent_id = self.aionrs_capability_agent_id(user_id, id).await?;
+            None if parse_agent_type_from_row(&parent) == Some(AgentType::Bbrs) => {
+                let agent_id = self.bbrs_capability_agent_id(user_id, id).await?;
                 (agent_id, id.to_owned())
             }
             None => {
@@ -2914,7 +2914,7 @@ impl ConversationService {
         // acp_session row: same agent identity, session_id NULL ("fork
         // pending" — the first open materializes it); mode/model seeded from
         // the parent's live runtime state so the fork opens with the same
-        // selections. aionrs conversations own no acp_session row (parity
+        // selections. bbrs conversations own no acp_session row (parity
         // with create()): their fork materializes from `extra.fork` alone.
         if let Some(acp_row) = &acp_row {
             let params = CreateAcpSessionParams {
@@ -2964,12 +2964,12 @@ impl ConversationService {
         Ok(response)
     }
 
-    /// Agent identity owning capability metadata for an aionrs conversation
+    /// Agent identity owning capability metadata for an bbrs conversation
     /// (which has no acp_session row): the assistant snapshot's agent binding
     /// when present, else the builtin bbdev row resolved through the
-    /// standard id/backend/agent_type binding ladder (aionrs's backend column
+    /// standard id/backend/agent_type binding ladder (bbrs's backend column
     /// is NULL, so it resolves by agent_type).
-    async fn aionrs_capability_agent_id(
+    async fn bbrs_capability_agent_id(
         &self,
         user_id: &str,
         conversation_id: &str,
@@ -2983,7 +2983,7 @@ impl ConversationService {
             return Ok(snapshot.agent_id);
         }
         Ok(self
-            .resolve_assistant_agent_binding(user_id, "aionrs")
+            .resolve_assistant_agent_binding(user_id, "bbrs")
             .await?
             .map(|binding| binding.agent_id)
             .unwrap_or_default())
@@ -3858,9 +3858,9 @@ impl ConversationService {
         //    would silently drop `@@` context whenever the message merged into
         //    a running turn — and every unit test would still pass.
         // 2. This MUST run BEFORE `resolve_message_attachments`, so that
-        //    `[[AION_FILES]]` stays the LAST block in the content. The
+        //    `[[BB_FILES]]` stays the LAST block in the content. The
         //    front-end's file-chip parser takes every non-empty line after the
-        //    `[[AION_FILES]]` marker as a path and bails out entirely if any of
+        //    `[[BB_FILES]]` marker as a path and bails out entirely if any of
         //    them is not one (`MessageText.tsx`, `parseFileMarker`). With the
         //    sessions block appended afterwards, a message carrying BOTH `@` and
         //    `@@` lost its file chips and rendered the raw marker as text.
@@ -3874,7 +3874,7 @@ impl ConversationService {
 
         // Resolve file attachments at the send boundary before any persist/claim
         // (atomic: a bad reference fails the whole send). Produces the inlined
-        // `[[AION_FILES]]` content used for persistence, broadcast, and the turn.
+        // `[[BB_FILES]]` content used for persistence, broadcast, and the turn.
         let resolved = self
             .resolve_message_attachments(user_id, &content_with_sessions, &req.files)
             .await?;
@@ -4769,17 +4769,17 @@ pub(crate) fn agent_error_top_level_code(error: &AgentError) -> &'static str {
 }
 
 impl ConversationService {
-    /// Loads the persisted runtime permission gate inputs for an aionrs
-    /// rebuild. Returns `None` for non-aionrs conversations and for aionrs
+    /// Loads the persisted runtime permission gate inputs for an bbrs
+    /// rebuild. Returns `None` for non-bbrs conversations and for bbrs
     /// conversations without a persisted assistant snapshot (assistant-less
     /// sessions are out of scope — spec §5). This is the only place a
     /// `conversation_repo` handle is needed, so the seed is computed here and
     /// threaded into `SessionContextBuilder` (spec §7.3, A-2).
-    async fn load_aionrs_permission_seed(
+    async fn load_bbrs_permission_seed(
         &self,
         row: &bb_db::models::ConversationRow,
-    ) -> Result<Option<AionrsRuntimePermissionSeed>, ConversationError> {
-        if row.r#type != AgentType::Aionrs.serde_name() {
+    ) -> Result<Option<BbrsRuntimePermissionSeed>, ConversationError> {
+        if row.r#type != AgentType::Bbrs.serde_name() {
             return Ok(None);
         }
         let snapshot = self
@@ -4788,10 +4788,10 @@ impl ConversationService {
             .await
             .map_err(|e| {
                 ConversationError::internal(format!(
-                    "Failed to load assistant snapshot for aionrs permission seed: {e}"
+                    "Failed to load assistant snapshot for bbrs permission seed: {e}"
                 ))
             })?;
-        Ok(snapshot.map(|snapshot| AionrsRuntimePermissionSeed {
+        Ok(snapshot.map(|snapshot| BbrsRuntimePermissionSeed {
             default_permission_mode: snapshot.default_permission_mode,
             resolved_permission_value: snapshot.resolved_permission_value,
         }))
@@ -4807,7 +4807,7 @@ impl ConversationService {
         row: &bb_db::models::ConversationRow,
     ) -> Result<BuildTaskOptions, ConversationError> {
         reject_deprecated_runtime_row(row)?;
-        let seed = self.load_aionrs_permission_seed(row).await?;
+        let seed = self.load_bbrs_permission_seed(row).await?;
         SessionContextBuilder::new(&self.workspace_root, &self.agent_metadata_repo, &self.acp_session_repo)
             .build_options(row, seed)
             .await
@@ -4819,7 +4819,7 @@ impl ConversationService {
         workspace_override: Option<&str>,
     ) -> Result<BuildTaskOptions, ConversationError> {
         reject_deprecated_runtime_row(row)?;
-        let seed = self.load_aionrs_permission_seed(row).await?;
+        let seed = self.load_bbrs_permission_seed(row).await?;
         SessionContextBuilder::new(&self.workspace_root, &self.agent_metadata_repo, &self.acp_session_repo)
             .build_options_with_workspace_override(row, workspace_override, seed)
             .await
@@ -5100,7 +5100,7 @@ fn map_create_workspace_validation_error(error: WorkspacePathValidationError) ->
 ///
 /// For ACP conversations the label is the vendor string from
 /// `extra.backend` (e.g. `"claude"`); otherwise the `AgentType` serde
-/// name (e.g. `"aionrs"`). Falls back to the agent type's serde name
+/// name (e.g. `"bbrs"`). Falls back to the agent type's serde name
 /// when the backend field is missing or not a string.
 fn conversation_label(agent_type: &AgentType, backend: Option<&serde_json::Value>) -> String {
     if *agent_type == AgentType::Acp
@@ -5295,7 +5295,7 @@ fn build_options_backend(options: &BuildTaskOptions) -> Option<&str> {
     match &options.context.kind {
         AgentSessionKind::Acp(ctx) => ctx.config.backend.as_deref(),
         AgentSessionKind::Antigravity(ctx) => ctx.config.backend.as_deref(),
-        AgentSessionKind::Aionrs(_) => None,
+        AgentSessionKind::Bbrs(_) => None,
     }
 }
 
@@ -5508,7 +5508,7 @@ impl ConversationService {
     ) -> Result<McpSupportPolicy, ConversationError> {
         match agent_type {
             AgentType::Acp => resolve_acp_mcp_support_policy(&self.agent_metadata_repo, user_id, extra).await,
-            AgentType::Aionrs => Ok(McpSupportPolicy::AIONRS),
+            AgentType::Bbrs => Ok(McpSupportPolicy::BBRS),
             // agy supports exactly two MCP transports: stdio (local command)
             // and SSE (remote `serverUrl`). Letting it fall through to the
             // all-true default would let users configure HTTP-transport servers
@@ -5519,7 +5519,7 @@ impl ConversationService {
                 http: false,
                 streamable_http: false,
             }),
-            _ => Ok(McpSupportPolicy::AIONRS),
+            _ => Ok(McpSupportPolicy::BBRS),
         }
     }
 }
@@ -6138,12 +6138,12 @@ mod tests {
     }
 
     #[test]
-    fn assistant_lineage_extracts_aionrs_preset_id() {
+    fn assistant_lineage_extracts_bbrs_preset_id() {
         use bb_common::AgentType;
-        let response = response_with_type(AgentType::Aionrs);
+        let response = response_with_type(AgentType::Bbrs);
         let extra = json!({ "preset_assistant_id": "preset-xyz" });
         let lineage = AssistantLineage::from_response_and_extra(&response, &extra);
-        assert_eq!(lineage.agent_type, "aionrs");
+        assert_eq!(lineage.agent_type, "bbrs");
         assert_eq!(lineage.preset_assistant_id, "preset-xyz");
         assert!(lineage.has_any_identity());
     }
@@ -6230,7 +6230,7 @@ mod tests {
                     env: HashMap::new(),
                 },
             },
-            McpSupportPolicy::AIONRS,
+            McpSupportPolicy::BBRS,
         );
 
         assert_eq!(status.status, ConversationMcpStatusKind::Failed);

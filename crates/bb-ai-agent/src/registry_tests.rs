@@ -476,7 +476,7 @@ async fn management_rows_project_runtime_catalogs_from_agent_metadata() {
 }
 
 #[tokio::test]
-async fn management_rows_include_aionrs_builtin_mode_catalog() {
+async fn management_rows_include_bbrs_builtin_mode_catalog() {
     let db = init_database_memory().await.unwrap();
     let repo: Arc<dyn IAgentMetadataRepository> = Arc::new(SqliteAgentMetadataRepository::new(db.pool().clone()));
     let registry = AgentRegistry::new(repo);
@@ -486,7 +486,7 @@ async fn management_rows_include_aionrs_builtin_mode_catalog() {
         .list_management_rows()
         .await
         .into_iter()
-        .find(|item| item.agent_type == AgentType::Aionrs)
+        .find(|item| item.agent_type == AgentType::Bbrs)
         .unwrap();
     let row_json = serde_json::to_value(&row).unwrap();
 

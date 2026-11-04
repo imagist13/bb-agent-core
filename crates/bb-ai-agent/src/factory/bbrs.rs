@@ -7,7 +7,7 @@ use bbrs_config::compat::OpenAiApiMode;
 use bbrs_config::config::{McpServerConfig, TransportType};
 use bbrs_types::message::ImageInputCapability;
 use bb_api_types::{
-    AionrsBuildExtra, ForkSpec, ModelImageInputCapability, ModelOpenAiApiMode, ModelSettings, SessionMcpServer,
+    BbrsBuildExtra, ForkSpec, ModelImageInputCapability, ModelOpenAiApiMode, ModelSettings, SessionMcpServer,
     SessionMcpTransport, TEAM_MCP_SERVER_NAME, TeamMcpStdioConfig,
 };
 use bb_common::ProviderWithModel;
@@ -22,10 +22,10 @@ use crate::agent_task::AgentInstance;
 use crate::error::AgentError;
 use crate::factory::AgentFactoryDeps;
 use crate::factory::context::FactoryContext;
-use crate::manager::aionrs::{AionrsAgentManager, sanitize_session_messages};
+use crate::manager::bbrs::{BbrsAgentManager, sanitize_session_messages};
 use crate::runtime_status::conversation_runtime_reporter;
-use crate::session_context::AionrsSessionBuildContext;
-use crate::types::{AionrsCompatOverrides, AionrsResolvedConfig};
+use crate::session_context::BbrsSessionBuildContext;
+use crate::types::{BbrsCompatOverrides, BbrsResolvedConfig};
 
 /// Render this conversation's skills index, or `""` when there is nothing to add.
 async fn skill_index_text(deps: &AgentFactoryDeps, user_id: &str, skills: &[String]) -> String {
@@ -47,7 +47,7 @@ fn merge_skill_index_into_system_prompt(system_prompt: Option<String>, index: &s
 
 pub(super) async fn build(
     deps: Arc<AgentFactoryDeps>,
-    build_context: AionrsSessionBuildContext,
+    build_context: BbrsSessionBuildContext,
     model: ProviderWithModel,
     ctx: FactoryContext,
 ) -> Result<AgentInstance, AgentError> {
@@ -55,9 +55,9 @@ pub(super) async fn build(
     let resolved_skills = overrides.skills.clone();
 
     // Merge preset assistant rules into system_prompt (used as custom_prompt
-    // in aionrs's build_system_prompt). Mirrors the old architecture's
+    // in bbrs's build_system_prompt). Mirrors the old architecture's
     // `init_history` injection of `[Assistant System Rules]`.
-    // AionrsBuildExtra parses `skills` so Team preset snapshots preserve the
+    // BbrsBuildExtra parses `skills` so Team preset snapshots preserve the
     // target contract.
     if let Some(rules) = overrides.preset_rules.take() {
         overrides.system_prompt = Some(match overrides.system_prompt.take() {
@@ -68,23 +68,23 @@ pub(super) async fn build(
 
     // Fold the skills index into the system prompt.
     //
-    // aionrs is a layer-2 vendor with no prompt pipeline: index injection has
+    // bbrs is a layer-2 vendor with no prompt pipeline: index injection has
     // always lived in the ACP hook, which this factory never runs. Its skills
-    // reached it only through the workspace `.aionrs/skills` links that this
+    // reached it only through the workspace `.bbrs/skills` links that this
     // refactor removes, so without this the backend would lose skills outright.
     // `system_prompt` is its one always-present channel.
     //
     // Deliberately NOT routed through `resolve_skill_delivery` (unlike the ACP
     // and Antigravity lanes), and it emits no "resolved delivery plan" anchor
-    // log. That is intentional, not an oversight: aionrs is an in-process agent
+    // log. That is intentional, not an oversight: bbrs is an in-process agent
     // compiled into bbcore, so it has neither a launch-argument channel (argv)
     // nor a wire protocol (protocol) -- `system_prompt` injection is the only
     // delivery it can physically perform. Its `skill_delivery` column therefore
     // has no applicable value other than `injected` (its NULL default), so
     // reading it would only ever fetch a metadata row and compute a plan this
-    // lane cannot use. If aionrs ever gains a real native skill channel (e.g.
+    // lane cannot use. If bbrs ever gains a real native skill channel (e.g.
     // reading the session-skills view directory directly), that is a change in
-    // the aionrs crate itself, and this is where it would re-join the shared
+    // the bbrs crate itself, and this is where it would re-join the shared
     // delivery decision.
     overrides.system_prompt = merge_skill_index_into_system_prompt(
         overrides.system_prompt.take(),
@@ -119,7 +119,7 @@ pub(super) async fn build(
             conversation_id = %ctx.conversation_id,
             mcp_count = extra_mcp_servers.len(),
             mcp_names = ?extra_mcp_servers.keys().collect::<Vec<_>>(),
-            "Injecting MCP servers into aionrs session"
+            "Injecting MCP servers into bbrs session"
         );
     }
 
@@ -141,10 +141,10 @@ pub(super) async fn build(
         .unwrap_or(&model.model)
         .to_owned();
 
-    let provider = map_aionrs_provider(&row.platform, &model_id, row.model_protocols.as_deref())?;
+    let provider = map_bbrs_provider(&row.platform, &model_id, row.model_protocols.as_deref())?;
     let model_overrides = resolve_model_compat_overrides(&model_id, &row.model_settings)?;
 
-    let (base_url, mut compat_overrides) = resolve_aionrs_url_and_compat_with_mode(
+    let (base_url, mut compat_overrides) = resolve_bbrs_url_and_compat_with_mode(
         &row.platform,
         &row.base_url,
         &provider,
@@ -163,7 +163,7 @@ pub(super) async fn build(
             is_full_url = row.is_full_url,
             api_mode = ?compat_overrides.openai_api_mode.unwrap_or_default(),
             api_mode_source = if model_overrides.openai_api_mode.is_some() { "user" } else { "automatic" },
-            "Resolved Aionrs OpenAI transport"
+            "Resolved Bbrs OpenAI transport"
         );
     }
 
@@ -173,16 +173,10 @@ pub(super) async fn build(
         None
     };
 
-    let session_directory = deps.data_dir.join("aionrs-sessions");
+    let session_directory = deps.data_dir.join("bbrs-sessions");
+    let resume_session = resolve_build_session(&session_directory, &ctx.conversation_id, overrides.fork.as_ref())?;
 
-    let resume_session = resolve_build_session(
-        &session_directory,
-        &ctx.workspace,
-        &ctx.conversation_id,
-        overrides.fork.as_ref(),
-    )?;
-
-    let config = AionrsResolvedConfig {
+    let config = BbrsResolvedConfig {
         provider,
         api_key,
         model: model_id,
@@ -208,7 +202,7 @@ pub(super) async fn build(
         match crate::dev_prompt_dump::dump_prompt(
             &dump_dir,
             crate::dev_prompt_dump::PromptDump {
-                kind: "aionrs-system-prompt",
+                kind: "bbrs-system-prompt",
                 backend: None,
                 conversation_id: &ctx.conversation_id,
                 session_id: None,
@@ -234,15 +228,14 @@ pub(super) async fn build(
         }
     }
 
-    let agent = AionrsAgentManager::new(ctx.conversation_id, ctx.workspace, config, resume_session).await?;
-    Ok(AgentInstance::Aionrs(Arc::new(agent)))
+    let agent = BbrsAgentManager::new(ctx.conversation_id, ctx.workspace, config, resume_session).await?;
+    Ok(AgentInstance::Bbrs(Arc::new(agent)))
 }
 
-/// Resolve the session an aionrs build starts from.
+/// Resolve the session a bbrs build starts from.
 ///
-/// Order: an existing session for this conversation (primary layout, then the
-/// legacy in-workspace layout) → a fork materialized from `extra.fork` (first
-/// open of a forked conversation) → none (fresh session).
+/// Order: an existing session for this conversation → a fork materialized from
+/// `extra.fork` (first open of a forked conversation) → none (fresh session).
 ///
 /// Loaded histories are sanitized: orphaned assistant tool-calls left behind
 /// when the user pressed Stop mid-stream are dropped, because strict
@@ -251,7 +244,6 @@ pub(super) async fn build(
 /// matching tool_result follows. See ELECTRON-1HV / ELECTRON-1J6.
 fn resolve_build_session(
     session_directory: &Path,
-    workspace: &str,
     conversation_id: &str,
     fork: Option<&ForkSpec>,
 ) -> Result<Option<Session>, AgentError> {
@@ -263,22 +255,7 @@ fn resolve_build_session(
             session_id = %session.id,
             message_count = session.messages.len(),
             sanitized_dropped = dropped,
-            "Loaded existing aionrs session for resume"
-        );
-        return Ok(Some(session));
-    }
-
-    // Fallback: old architecture stored sessions inside the workspace.
-    let legacy_dir = Path::new(workspace).join(".aionrs/sessions");
-    let legacy_mgr = SessionManager::new(legacy_dir, 100);
-    if let Ok(mut session) = legacy_mgr.load(conversation_id) {
-        let dropped = sanitize_session_messages(&mut session.messages);
-        info!(
-            conversation_id = %conversation_id,
-            session_id = %session.id,
-            message_count = session.messages.len(),
-            sanitized_dropped = dropped,
-            "Loaded legacy aionrs session from workspace"
+            "Loaded existing bbrs session for resume"
         );
         return Ok(Some(session));
     }
@@ -295,21 +272,21 @@ fn resolve_build_session(
     // state. The error surfaces through the `runtime/ensure` call the
     // frontend issues right after forking.
     if let Some(fork) = fork {
-        let parent = session_mgr
-            .load(&fork.parent_session_id)
-            .or_else(|_| legacy_mgr.load(&fork.parent_session_id))
-            .map_err(|error| {
+        let parent = match session_mgr.load(&fork.parent_session_id) {
+            Ok(parent) => parent,
+            Err(error) => {
                 warn!(
                     conversation_id = %conversation_id,
                     parent_session_id = %fork.parent_session_id,
                     error = %error,
                     "Fork parent session not found"
                 );
-                AgentError::bad_request(format!(
+                return Err(AgentError::bad_request(format!(
                     "Cannot fork: the parent conversation's session '{}' no longer exists",
                     fork.parent_session_id
-                ))
-            })?;
+                )));
+            }
+        };
         let boundary = match fork.last_turn_id.as_deref() {
             Some(anchor) => ForkBoundary::AtTurn(anchor),
             None => ForkBoundary::Head,
@@ -322,7 +299,7 @@ fn resolve_build_session(
                     parent_session_id = %fork.parent_session_id,
                     last_turn_id = fork.last_turn_id.as_deref().unwrap_or("HEAD"),
                     error = %error,
-                    "Failed to materialize aionrs fork session"
+                    "Failed to materialize bbrs fork session"
                 );
                 AgentError::bad_request(format!("Cannot fork the parent session: {error}"))
             })?;
@@ -333,20 +310,20 @@ fn resolve_build_session(
             last_turn_id = fork.last_turn_id.as_deref().unwrap_or("HEAD"),
             message_count = session.messages.len(),
             sanitized_dropped = dropped,
-            "Materialized aionrs fork session from parent"
+            "Materialized bbrs fork session from parent"
         );
         return Ok(Some(session));
     }
 
     debug!(
         conversation_id = %conversation_id,
-        "No existing aionrs session found, starting fresh"
+        "No existing bbrs session found, starting fresh"
     );
     Ok(None)
 }
 
-/// Map BBUI DB platform/protocol settings to the aionrs provider identifier.
-pub(crate) fn map_aionrs_provider(
+/// Map BBUI DB platform/protocol settings to the bbrs provider identifier.
+pub(crate) fn map_bbrs_provider(
     platform: &str,
     model_id: &str,
     model_protocols: Option<&str>,
@@ -369,32 +346,32 @@ pub(crate) fn map_aionrs_provider(
     }
 }
 
-/// Resolve base_url and compat overrides for the aionrs provider.
+/// Resolve base_url and compat overrides for the bbrs provider.
 ///
 /// The stored base_url is treated as the user-controlled endpoint prefix.
 /// OpenAI-compatible providers use Chat Completions by default; official
 /// OpenAI GPT-5.6 models use Responses. Anthropic-compatible providers append
 /// `/v1/messages`.
 #[cfg(test)]
-fn resolve_aionrs_url_and_compat(
+fn resolve_bbrs_url_and_compat(
     platform: &str,
     raw_base_url: &str,
     mapped_provider: &str,
     model_id: &str,
     is_full_url: bool,
-) -> (Option<String>, AionrsCompatOverrides) {
-    resolve_aionrs_url_and_compat_with_mode(platform, raw_base_url, mapped_provider, model_id, is_full_url, None)
+) -> (Option<String>, BbrsCompatOverrides) {
+    resolve_bbrs_url_and_compat_with_mode(platform, raw_base_url, mapped_provider, model_id, is_full_url, None)
 }
 
-pub(crate) fn resolve_aionrs_url_and_compat_with_mode(
+pub(crate) fn resolve_bbrs_url_and_compat_with_mode(
     platform: &str,
     raw_base_url: &str,
     mapped_provider: &str,
     model_id: &str,
     is_full_url: bool,
     openai_api_mode_override: Option<OpenAiApiMode>,
-) -> (Option<String>, AionrsCompatOverrides) {
-    let mut compat = AionrsCompatOverrides::default();
+) -> (Option<String>, BbrsCompatOverrides) {
+    let mut compat = BbrsCompatOverrides::default();
     let openai_api_mode = resolve_openai_api_mode(platform, mapped_provider, model_id, openai_api_mode_override);
     let use_responses = openai_api_mode == Some(OpenAiApiMode::Responses);
 
@@ -849,7 +826,7 @@ async fn ensure_stdio_launch(
     Ok((resolved.program.to_string_lossy().into_owned(), final_args, final_env))
 }
 
-fn resolve_mcp_servers(overrides: &AionrsBuildExtra) -> HashMap<String, McpServerConfig> {
+fn resolve_mcp_servers(overrides: &BbrsBuildExtra) -> HashMap<String, McpServerConfig> {
     if let Some(cfg) = &overrides.team_mcp_stdio_config {
         return team_mcp_to_config(cfg);
     }
@@ -877,7 +854,7 @@ fn team_mcp_to_config(cfg: &TeamMcpStdioConfig) -> HashMap<String, McpServerConf
 }
 
 #[cfg(test)]
-#[path = "aionrs_model_settings_test.rs"]
+#[path = "bbrs_model_settings_test.rs"]
 mod model_settings_test;
 
 #[cfg(test)]
@@ -1088,7 +1065,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn aionrs_loads_mcp_servers_from_frozen_selection_snapshot() {
+    async fn bbrs_loads_mcp_servers_from_frozen_selection_snapshot() {
         let mut row = make_row(
             "mcp-docs",
             "http",
@@ -1150,7 +1127,7 @@ mod tests {
     }
 
     #[test]
-    fn map_aionrs_provider_table_driven_cases() {
+    fn map_bbrs_provider_table_driven_cases() {
         let cases = [
             ProviderMappingCase {
                 name: "anthropic platform defaults anthropic",
@@ -1302,7 +1279,7 @@ mod tests {
         ];
 
         for case in cases {
-            let result = map_aionrs_provider(case.platform, case.model_id, case.model_protocols);
+            let result = map_bbrs_provider(case.platform, case.model_id, case.model_protocols);
             match case.expected_provider {
                 Some(expected) => assert_eq!(result.unwrap(), expected, "{}", case.name),
                 None => assert!(result.is_err(), "{}", case.name),
@@ -1330,7 +1307,7 @@ mod tests {
         ];
 
         for (platform, raw_base_url, model_id) in cases {
-            let (base_url, compat) = resolve_aionrs_url_and_compat(platform, raw_base_url, "openai", model_id, false);
+            let (base_url, compat) = resolve_bbrs_url_and_compat(platform, raw_base_url, "openai", model_id, false);
 
             assert_eq!(base_url.as_deref(), Some(raw_base_url), "{model_id}");
             assert_eq!(compat.openai_api_mode, Some(OpenAiApiMode::Responses), "{model_id}");
@@ -1347,7 +1324,7 @@ mod tests {
         ];
 
         for (platform, provider, model_id, is_full_url) in cases {
-            let (_, compat) = resolve_aionrs_url_and_compat(
+            let (_, compat) = resolve_bbrs_url_and_compat(
                 platform,
                 "https://example.test/v1/chat/completions",
                 provider,
@@ -1367,7 +1344,7 @@ mod tests {
             "https://api.openai.com/v1/responses",
         ] {
             let (base_url, compat) =
-                resolve_aionrs_url_and_compat("custom", raw_base_url, "openai", "gpt-5.6-sol", true);
+                resolve_bbrs_url_and_compat("custom", raw_base_url, "openai", "gpt-5.6-sol", true);
 
             assert!(base_url.as_deref().unwrap().ends_with("/responses"), "{raw_base_url}");
             assert_eq!(compat.openai_api_mode, Some(OpenAiApiMode::Responses), "{raw_base_url}");
@@ -1377,7 +1354,7 @@ mod tests {
 
     #[test]
     fn unrelated_full_url_is_not_rewritten_for_gpt_5_6() {
-        let (base_url, compat) = resolve_aionrs_url_and_compat(
+        let (base_url, compat) = resolve_bbrs_url_and_compat(
             "custom",
             "https://proxy.example.com/generate",
             "openai",
@@ -1402,7 +1379,7 @@ mod tests {
     }
 
     #[test]
-    fn resolve_aionrs_url_and_compat_table_driven_cases() {
+    fn resolve_bbrs_url_and_compat_table_driven_cases() {
         let cases = [
             UrlCompatCase {
                 name: "official openai root appends chat completions",
@@ -1485,7 +1462,7 @@ mod tests {
                 expected_max_tokens_field: None,
             },
             UrlCompatCase {
-                name: "official anthropic keeps aionrs defaults",
+                name: "official anthropic keeps bbrs defaults",
                 platform: "anthropic",
                 raw_base_url: "https://api.anthropic.com",
                 mapped_provider: "anthropic",
@@ -1557,7 +1534,7 @@ mod tests {
         ];
 
         for case in cases {
-            let (base_url, compat) = resolve_aionrs_url_and_compat(
+            let (base_url, compat) = resolve_bbrs_url_and_compat(
                 case.platform,
                 case.raw_base_url,
                 case.mapped_provider,
@@ -1702,10 +1679,10 @@ mod tests {
         ];
 
         for case in cases {
-            let provider = map_aionrs_provider("custom", "m", None).expect(case.name);
+            let provider = map_bbrs_provider("custom", "m", None).expect(case.name);
             assert_eq!(provider, "openai", "{}", case.name);
 
-            let (base_url, compat) = resolve_aionrs_url_and_compat("custom", case.base_url, &provider, "m", false);
+            let (base_url, compat) = resolve_bbrs_url_and_compat("custom", case.base_url, &provider, "m", false);
             assert_eq!(base_url.as_deref(), Some(case.base_url), "{}", case.name);
             assert_eq!(compat.api_path.as_deref(), Some("/chat/completions"), "{}", case.name);
             assert_eq!(
@@ -1715,7 +1692,7 @@ mod tests {
                 case.name
             );
             assert_eq!(
-                intended_aionrs_final_url(&provider, case.base_url, compat.api_path.as_deref()),
+                intended_bbrs_final_url(&provider, case.base_url, compat.api_path.as_deref()),
                 format!("{}/chat/completions", case.base_url),
                 "{}",
                 case.name
@@ -1793,16 +1770,16 @@ mod tests {
         ];
 
         for case in cases {
-            let provider = map_aionrs_provider(case.platform, "m", None).expect(case.name);
+            let provider = map_bbrs_provider(case.platform, "m", None).expect(case.name);
             assert_eq!(provider, case.expected_provider, "{}", case.name);
 
-            let (base_url, compat) = resolve_aionrs_url_and_compat(case.platform, case.base_url, &provider, "m", false);
+            let (base_url, compat) = resolve_bbrs_url_and_compat(case.platform, case.base_url, &provider, "m", false);
             assert_eq!(base_url.as_deref(), case.expected_base_url, "{}", case.name);
             assert_eq!(compat.api_path.as_deref(), case.expected_api_path, "{}", case.name);
 
             if let (Some(base_url), Some(expected_final_url)) = (base_url.as_deref(), case.expected_final_url) {
                 assert_eq!(
-                    intended_aionrs_final_url(&provider, base_url, compat.api_path.as_deref()),
+                    intended_bbrs_final_url(&provider, base_url, compat.api_path.as_deref()),
                     expected_final_url,
                     "{}",
                     case.name
@@ -1819,7 +1796,7 @@ mod tests {
         expected_final_url: &'a str,
     }
 
-    fn intended_aionrs_final_url(provider: &str, base_url: &str, api_path: Option<&str>) -> String {
+    fn intended_bbrs_final_url(provider: &str, base_url: &str, api_path: Option<&str>) -> String {
         let default_path = match provider {
             "anthropic" => "/v1/messages",
             _ => "/v1/chat/completions",
@@ -1828,7 +1805,7 @@ mod tests {
     }
 
     #[test]
-    fn resolved_aionrs_final_url_semantics_table_driven_cases() {
+    fn resolved_bbrs_final_url_semantics_table_driven_cases() {
         let cases = [
             FinalUrlCase {
                 name: "deepseek openai-compatible chat completions",
@@ -1876,7 +1853,7 @@ mod tests {
 
         for case in cases {
             assert_eq!(
-                intended_aionrs_final_url(case.provider, case.base_url, case.api_path),
+                intended_bbrs_final_url(case.provider, case.base_url, case.api_path),
                 case.expected_final_url,
                 "{}",
                 case.name
@@ -1886,7 +1863,7 @@ mod tests {
 
     #[test]
     fn resolve_mcp_servers_team_takes_priority() {
-        let overrides = AionrsBuildExtra {
+        let overrides = BbrsBuildExtra {
             team_mcp_stdio_config: Some(TeamMcpStdioConfig {
                 team_id: "team-42".into(),
                 port: 9000,
@@ -1894,7 +1871,7 @@ mod tests {
                 slot_id: "slot-1".into(),
                 binary_path: "/usr/bin/backend".into(),
             }),
-            backend: Some("aionrs".into()),
+            backend: Some("bbrs".into()),
             ..Default::default()
         };
 
@@ -1916,8 +1893,8 @@ mod tests {
 
     #[test]
     fn resolve_mcp_servers_without_team_returns_empty_map() {
-        let overrides = AionrsBuildExtra {
-            backend: Some("aionrs".into()),
+        let overrides = BbrsBuildExtra {
+            backend: Some("bbrs".into()),
             ..Default::default()
         };
 
@@ -1954,7 +1931,7 @@ mod tests {
                 },
             },
         ];
-        let mut extra_mcp_servers = resolve_mcp_servers(&AionrsBuildExtra {
+        let mut extra_mcp_servers = resolve_mcp_servers(&BbrsBuildExtra {
             team_mcp_stdio_config: Some(TeamMcpStdioConfig {
                 team_id: "team-42".into(),
                 port: 9000,
@@ -2006,7 +1983,7 @@ mod tests {
                 ),
             ],
         };
-        let overrides = AionrsBuildExtra {
+        let overrides = BbrsBuildExtra {
             team_mcp_stdio_config: Some(TeamMcpStdioConfig {
                 team_id: "team-42".into(),
                 port: 9000,
@@ -2066,7 +2043,7 @@ mod tests {
 
     #[test]
     fn resolve_mcp_servers_empty_when_no_config() {
-        let overrides = AionrsBuildExtra::default();
+        let overrides = BbrsBuildExtra::default();
         let result = resolve_mcp_servers(&overrides);
         assert!(result.is_empty());
     }
@@ -2171,7 +2148,7 @@ mod tests {
         let parent = seeded_parent_session(dir.path(), "parent-conv");
         let spec = head_fork_spec("parent-conv");
 
-        let fork = resolve_build_session(dir.path(), "/nonexistent-workspace", "fork-conv", Some(&spec))
+        let fork = resolve_build_session(dir.path(), "fork-conv", Some(&spec))
             .expect("materialization must not error")
             .expect("fork materialized");
         assert_eq!(fork.id, "fork-conv");
@@ -2186,7 +2163,7 @@ mod tests {
 
         // Second open takes the resume path (the fork was persisted), not a
         // second materialization.
-        let resumed = resolve_build_session(dir.path(), "/nonexistent-workspace", "fork-conv", Some(&spec))
+        let resumed = resolve_build_session(dir.path(), "fork-conv", Some(&spec))
             .expect("resume must not error")
             .expect("resume the materialized fork");
         assert_eq!(resumed.id, "fork-conv");
@@ -2200,7 +2177,7 @@ mod tests {
         let mut spec = head_fork_spec("parent-conv");
         spec.last_turn_id = Some("turn_a".to_owned());
 
-        let fork = resolve_build_session(dir.path(), "/nonexistent-workspace", "fork-conv", Some(&spec))
+        let fork = resolve_build_session(dir.path(), "fork-conv", Some(&spec))
             .expect("materialization must not error")
             .expect("fork materialized");
         assert_eq!(fork.messages.len(), 2, "cut after the last turn_a message");
@@ -2217,7 +2194,7 @@ mod tests {
         // compaction-folded turn. Must error, never silently fork elsewhere.
         spec.last_turn_id = Some("turn_gone".to_owned());
 
-        let err = resolve_build_session(dir.path(), "/nonexistent-workspace", "fork-conv", Some(&spec))
+        let err = resolve_build_session(dir.path(), "fork-conv", Some(&spec))
             .expect_err("unresolvable anchor must be a hard error");
         assert!(err.to_string().contains("Cannot fork"), "unexpected error: {err}");
     }
@@ -2227,7 +2204,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let spec = head_fork_spec("never-existed");
 
-        let err = resolve_build_session(dir.path(), "/nonexistent-workspace", "fork-conv", Some(&spec))
+        let err = resolve_build_session(dir.path(), "fork-conv", Some(&spec))
             .expect_err("missing parent must be a hard error, not a silent fresh session");
         assert!(err.to_string().contains("no longer exists"), "unexpected error: {err}");
     }
@@ -2244,7 +2221,6 @@ mod tests {
 
         let session = resolve_build_session(
             dir.path(),
-            "/nonexistent-workspace",
             "fork-conv",
             Some(&head_fork_spec("parent-conv")),
         )
@@ -2261,7 +2237,7 @@ mod tests {
     #[test]
     fn resolve_build_session_no_session_no_fork_is_fresh() {
         let dir = tempfile::tempdir().unwrap();
-        let resolved = resolve_build_session(dir.path(), "/nonexistent-workspace", "conv", None)
+        let resolved = resolve_build_session(dir.path(), "conv", None)
             .expect("fresh path must not error");
         assert!(resolved.is_none());
     }
@@ -2297,9 +2273,9 @@ mod tests {
         assert!(resolve_bedrock_config(Some("not-json")).is_none());
     }
 
-    /// aionrs is layer 2 and has no prompt pipeline, so `system_prompt` is its
+    /// bbrs is layer 2 and has no prompt pipeline, so `system_prompt` is its
     /// only injection channel. Its skills used to arrive solely through the
-    /// workspace `.aionrs/skills` links this refactor removes.
+    /// workspace `.bbrs/skills` links this refactor removes.
     #[test]
     fn the_skills_index_is_appended_after_the_assistant_rules() {
         let index = crate::capability::skill_manager::build_skills_index_text(&[
@@ -2349,7 +2325,7 @@ mod tests {
         let json = serde_json::json!({
             "preset_rules": "You are a data analyst. Always use Python.",
         });
-        let mut overrides: AionrsBuildExtra = serde_json::from_value(json).unwrap();
+        let mut overrides: BbrsBuildExtra = serde_json::from_value(json).unwrap();
 
         if let Some(rules) = overrides.preset_rules.take() {
             overrides.system_prompt = Some(match overrides.system_prompt.take() {
@@ -2371,7 +2347,7 @@ mod tests {
             "system_prompt": "Be concise.",
             "preset_rules": "You are a data analyst.",
         });
-        let mut overrides: AionrsBuildExtra = serde_json::from_value(json).unwrap();
+        let mut overrides: BbrsBuildExtra = serde_json::from_value(json).unwrap();
 
         if let Some(rules) = overrides.preset_rules.take() {
             overrides.system_prompt = Some(match overrides.system_prompt.take() {
@@ -2391,7 +2367,7 @@ mod tests {
         let json = serde_json::json!({
             "system_prompt": "Be concise.",
         });
-        let mut overrides: AionrsBuildExtra = serde_json::from_value(json).unwrap();
+        let mut overrides: BbrsBuildExtra = serde_json::from_value(json).unwrap();
 
         if let Some(rules) = overrides.preset_rules.take() {
             overrides.system_prompt = Some(match overrides.system_prompt.take() {

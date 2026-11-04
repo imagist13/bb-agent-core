@@ -2,7 +2,7 @@ pub mod acp_assembler;
 
 mod acp;
 mod acp_launch_policy;
-pub(crate) mod aionrs;
+pub(crate) mod bbrs;
 mod antigravity;
 mod context;
 
@@ -89,7 +89,7 @@ pub struct ResolvedSkillDelivery {
     /// The composed `[Assistant Rules]` block for an `injected`-mode vendor.
     ///
     /// Populated only by factory branches whose backend has NO prompt pipeline of
-    /// its own — agy and aionrs. The ACP lane leaves this `None` because its
+    /// its own — agy and bbrs. The ACP lane leaves this `None` because its
     /// `SessionNewPreludeHook` composes the same block at prompt time (through
     /// the same function, so the wording cannot diverge); computing it here too
     /// would be dead work.
@@ -157,9 +157,9 @@ pub(crate) async fn resolve_skill_delivery(
 
 /// Compose the `[Assistant Rules]` block for a backend with no prompt pipeline.
 ///
-/// Only agy and aionrs need this: index injection has always lived in the ACP
+/// Only agy and bbrs need this: index injection has always lived in the ACP
 /// prompt pipeline, and those two backends never run it — which is why, before
-/// this existed, an `injected`-mode agy or aionrs session received no skills
+/// this existed, an `injected`-mode agy or bbrs session received no skills
 /// index at all and (for agy) not even its preset context.
 pub(crate) async fn compose_injected_prefix_for(
     deps: &AgentFactoryDeps,
@@ -186,7 +186,7 @@ async fn build_agent(deps: Arc<AgentFactoryDeps>, options: BuildTaskOptions) -> 
     let model = context.model.clone();
     match context.kind {
         AgentSessionKind::Acp(acp_context) => acp::build(deps, *acp_context, ctx).await,
-        AgentSessionKind::Aionrs(aionrs_context) => aionrs::build(deps, *aionrs_context, model, ctx).await,
+        AgentSessionKind::Bbrs(bbrs_context) => bbrs::build(deps, *bbrs_context, model, ctx).await,
         AgentSessionKind::Antigravity(agy_context) => antigravity::build(deps, *agy_context, ctx).await,
     }
 }

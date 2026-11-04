@@ -25,7 +25,7 @@
 //!
 //! ## Two-stage seam
 //! - a-side: the [`SessionBackend`] / [`BackendConnection`] traits (claude/codex/
-//!   acp/aionrs impls in `backend/`) — the ONLY backend-aware code: startup+prompt
+//!   acp/bbrs impls in `backend/`) — the ONLY backend-aware code: startup+prompt
 //!   / framing+parse / capability declaration. (The original claude lane wrapped a
 //!   legacy `BackendAdapter`; `ClaudeConnection` still wraps it internally.)
 //! - b-side: the monomorphic [`step`] reducer + oracles — shared by all

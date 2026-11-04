@@ -1,4 +1,4 @@
-use bb_api_types::{AcpBuildExtra, AionrsBuildExtra, TeamSessionBinding};
+use bb_api_types::{AcpBuildExtra, BbrsBuildExtra, TeamSessionBinding};
 use bb_common::{AgentType, ProviderWithModel};
 
 use crate::shared_kernel::PersistedSessionState;
@@ -41,7 +41,7 @@ pub struct WorkspaceContext {
 #[derive(Debug, Clone)]
 pub enum AgentSessionKind {
     Acp(Box<AcpSessionBuildContext>),
-    Aionrs(Box<AionrsSessionBuildContext>),
+    Bbrs(Box<BbrsSessionBuildContext>),
     Antigravity(Box<AntigravitySessionBuildContext>),
 }
 
@@ -70,8 +70,8 @@ pub struct AntigravitySessionBuildContext {
 }
 
 #[derive(Debug, Clone)]
-pub struct AionrsSessionBuildContext {
-    pub config: AionrsBuildExtra,
+pub struct BbrsSessionBuildContext {
+    pub config: BbrsBuildExtra,
     pub team: Option<TeamSessionBinding>,
     pub belongs_to_team: bool,
 }

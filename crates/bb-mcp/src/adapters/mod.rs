@@ -1,4 +1,4 @@
-mod aionrs;
+mod bbrs;
 mod bb;
 mod claude;
 mod cli_helpers;
@@ -8,7 +8,7 @@ mod gemini;
 mod opencode;
 mod qwen;
 
-pub use aionrs::AionrsAdapter;
+pub use bbrs::BbrsAdapter;
 pub use bb::BbAdapter;
 pub use claude::ClaudeAdapter;
 pub use codebuddy::CodeBuddyAdapter;

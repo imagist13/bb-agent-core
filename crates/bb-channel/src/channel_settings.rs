@@ -14,7 +14,7 @@ use tracing::debug;
 use crate::error::ChannelError;
 use crate::types::PluginType;
 
-const DEFAULT_AGENT_TYPE: &str = "aionrs";
+const DEFAULT_AGENT_TYPE: &str = "bbrs";
 
 /// Per-plugin agent/model configuration read from `client_preferences`.
 ///
@@ -44,7 +44,7 @@ pub trait ChannelGeneratedAssistantMaterializer: Send + Sync {
 ///
 /// `backend` is only meaningful for agent types that identify their runtime by
 /// vendor slug — ACP (claude, gemini, codex, …) and Antigravity. The rest
-/// (aionrs, nanobot, remote, …) have `backend = None`.
+/// (bbrs, nanobot, remote, …) have `backend = None`.
 #[derive(Debug, Clone)]
 pub struct ResolvedAgentConfig {
     pub agent_type: String,
@@ -99,7 +99,7 @@ impl ChannelSettingsService {
     /// - **New:** `{"agent_type":"acp","backend":"claude","name":"Claude"}`
     /// - **Legacy:** `{"backend":"claude","name":"Claude"}` (no agent_type field)
     ///
-    /// Falls back to `agent_type=aionrs, backend=None` when no config exists.
+    /// Falls back to `agent_type=bbrs, backend=None` when no config exists.
     pub async fn get_agent_config(
         &self,
         user_id: &str,
@@ -437,14 +437,14 @@ impl ChannelSettingsService {
             }
         }
 
-        let mut any_aionrs = None;
+        let mut any_bbrs = None;
         for definition in &definitions {
             if self.effective_assistant_backend(user_id, definition, &overlays).await? == DEFAULT_AGENT_TYPE {
-                any_aionrs = Some(definition);
+                any_bbrs = Some(definition);
                 break;
             }
         }
-        if let Some(definition) = any_aionrs {
+        if let Some(definition) = any_bbrs {
             return Ok(Some(definition.assistant_id.clone()));
         }
 
@@ -538,7 +538,7 @@ fn parse_channel_model_setting(value: &str) -> Option<ChannelDefaultModelSetting
 /// Non-ACP backends map to their specific agent type.
 fn backend_to_agent_type(backend: &str) -> String {
     match backend {
-        "aionrs" | "aion-cli" => "aionrs".to_owned(),
+        "bbrs" => "bbrs".to_owned(),
         "openclaw-gateway" => "openclaw-gateway".to_owned(),
         "nanobot" => "nanobot".to_owned(),
         "remote" => "remote".to_owned(),
@@ -888,9 +888,8 @@ mod tests {
     }
 
     #[test]
-    fn aionrs_backends_map_to_aionrs() {
-        assert_eq!(backend_to_agent_type("aionrs"), "aionrs");
-        assert_eq!(backend_to_agent_type("aion-cli"), "aionrs");
+    fn bbrs_backend_maps_to_bbrs() {
+        assert_eq!(backend_to_agent_type("bbrs"), "bbrs");
     }
 
     #[test]
@@ -916,7 +915,7 @@ mod tests {
         // "requires either agent_id or backend in extra".
         assert!(agent_type_carries_backend("acp"));
         assert!(agent_type_carries_backend("antigravity"));
-        assert!(!agent_type_carries_backend("aionrs"));
+        assert!(!agent_type_carries_backend("bbrs"));
         assert!(!agent_type_carries_backend("nanobot"));
     }
 
@@ -928,7 +927,7 @@ mod tests {
         let svc = ChannelSettingsService::new(repo);
 
         let config = svc.get_agent_config(TEST_USER_ID, PluginType::Telegram).await.unwrap();
-        assert_eq!(config.agent_type, "aionrs");
+        assert_eq!(config.agent_type, "bbrs");
         assert!(config.backend.is_none());
     }
 
@@ -946,15 +945,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn agent_config_aionrs_has_no_backend() {
+    async fn agent_config_bbrs_has_no_backend() {
         let repo = Arc::new(MockPrefRepo::with_data(vec![(
             "assistant.lark.agent",
-            r#"{"backend":"aionrs","name":"Aion CLI"}"#,
+            r#"{"backend":"bbrs","name":"bbdev"}"#,
         )]));
         let svc = ChannelSettingsService::new(repo);
 
         let config = svc.get_agent_config(TEST_USER_ID, PluginType::Lark).await.unwrap();
-        assert_eq!(config.agent_type, "aionrs");
+        assert_eq!(config.agent_type, "bbrs");
         assert!(config.backend.is_none());
     }
 
@@ -974,15 +973,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn agent_config_reads_new_format_aionrs() {
+    async fn agent_config_reads_new_format_bbrs() {
         let repo = Arc::new(MockPrefRepo::with_data(vec![(
             "assistant.lark.agent",
-            r#"{"agent_type":"aionrs","name":"Aion CLI"}"#,
+            r#"{"agent_type":"bbrs","name":"bbdev"}"#,
         )]));
         let svc = ChannelSettingsService::new(repo);
 
         let config = svc.get_agent_config(TEST_USER_ID, PluginType::Lark).await.unwrap();
-        assert_eq!(config.agent_type, "aionrs");
+        assert_eq!(config.agent_type, "bbrs");
         assert!(config.backend.is_none());
     }
 
@@ -1175,12 +1174,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn get_assistant_setting_defaults_to_generated_aionrs_assistant() {
+    async fn get_assistant_setting_defaults_to_generated_bbrs_assistant() {
         let repo = Arc::new(MockPrefRepo::new());
         let definition_repo = Arc::new(MockAssistantDefinitionRepo {
             rows: vec![
                 make_definition("bare-claude", "claude"),
-                make_definition("bare-aionrs", "aionrs"),
+                make_definition("bare-bbrs", "bbrs"),
             ],
         });
         let overlay_repo = Arc::new(MockAssistantOverlayRepo { rows: vec![] });
@@ -1192,7 +1191,7 @@ mod tests {
             .unwrap()
             .unwrap();
 
-        assert_eq!(setting.assistant_id.as_deref(), Some("bare-aionrs"));
+        assert_eq!(setting.assistant_id.as_deref(), Some("bare-bbrs"));
         assert!(setting.custom_agent_id.is_none());
         assert!(setting.backend.is_none());
         assert!(setting.agent_type.is_none());
@@ -1267,12 +1266,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn get_platform_settings_defaults_to_generated_aionrs_assistant() {
+    async fn get_platform_settings_defaults_to_generated_bbrs_assistant() {
         let repo = Arc::new(MockPrefRepo::new());
         let definition_repo = Arc::new(MockAssistantDefinitionRepo {
             rows: vec![
                 make_definition("bare-claude", "claude"),
-                make_definition("bare-aionrs", "aionrs"),
+                make_definition("bare-bbrs", "bbrs"),
             ],
         });
         let overlay_repo = Arc::new(MockAssistantOverlayRepo { rows: vec![] });
@@ -1284,7 +1283,7 @@ mod tests {
             .unwrap();
         let assistant = settings.assistant.expect("assistant settings");
 
-        assert_eq!(assistant.assistant_id.as_deref(), Some("bare-aionrs"));
+        assert_eq!(assistant.assistant_id.as_deref(), Some("bare-bbrs"));
         assert!(assistant.custom_agent_id.is_none());
         assert!(assistant.backend.is_none());
         assert!(assistant.agent_type.is_none());

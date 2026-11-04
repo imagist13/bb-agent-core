@@ -2,8 +2,8 @@
 //!
 //! The single shared point where a message's [`ChatFileRef`] list becomes
 //! concrete paths, called at the send boundary by conversation + team. It
-//! reproduces the legacy `[[AION_FILES]]` inlined-attachment content form so
-//! every downstream consumer — aionrs `build_content_blocks`, the ACP prompt
+//! reproduces the legacy `[[BB_FILES]]` inlined-attachment content form so
+//! every downstream consumer — bbrs `build_content_blocks`, the ACP prompt
 //! (content-only), message persistence, and the user-message file chips in the
 //! UI — is unchanged: only the *origin* of the paths moves from the client to
 //! this backend edge.
@@ -18,15 +18,15 @@ use crate::service::ProjectService;
 use crate::types::{FileOp, ProjectError, ReferenceInput};
 
 /// A chat message whose attachments have been resolved to absolute paths and
-/// re-inlined into [`content`](Self::content) via the `[[AION_FILES]]` marker.
+/// re-inlined into [`content`](Self::content) via the `[[BB_FILES]]` marker.
 #[derive(Debug)]
 pub struct ResolvedChatMessage {
     /// User text with the attachment block appended (marker + one absolute path
     /// per line). Used verbatim for persistence, broadcast, and agent input.
     pub content: String,
     /// The resolved absolute paths, in order. Kept alongside `content` so
-    /// aionrs's `build_content_blocks` strips the marker (files match) and
-    /// re-adds its own; clearing this would leak the raw marker to aionrs.
+    /// bbrs's `build_content_blocks` strips the marker (files match) and
+    /// re-adds its own; clearing this would leak the raw marker to bbrs.
     pub files: Vec<String>,
 }
 

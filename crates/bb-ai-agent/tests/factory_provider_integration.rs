@@ -6,10 +6,10 @@ use bb_ai_agent::AcpSkillManager;
 use bb_ai_agent::factory::{AgentFactoryDeps, build_agent_factory};
 use bb_ai_agent::registry::AgentRegistry;
 use bb_ai_agent::session_context::{
-    AgentSessionContext, AgentSessionKind, AionrsSessionBuildContext, ConversationContext, WorkspaceContext,
+    AgentSessionContext, AgentSessionKind, BbrsSessionBuildContext, ConversationContext, WorkspaceContext,
 };
 use bb_ai_agent::types::BuildTaskOptions;
-use bb_api_types::AionrsBuildExtra;
+use bb_api_types::BbrsBuildExtra;
 use bb_common::{AgentType, ProviderWithModel, encrypt_string};
 use bb_db::{
     CreateProviderParams, IAcpSessionRepository, IProviderRepository, SqliteAcpSessionRepository,
@@ -71,7 +71,7 @@ fn make_factory(
 ) -> bb_ai_agent::task_manager::AgentFactory {
     let tmp = tempfile::TempDir::new().unwrap();
     let skill_paths = Arc::new(bb_extension::resolve_skill_paths(tmp.path(), tmp.path()));
-    // These provider integration tests only build aionrs tasks, which never touch
+    // These provider integration tests only build bbrs tasks, which never touch
     // the session spawner. It just has to be constructable (the field is no longer
     // optional now that claude/codex always use the direct-CLI session path).
     let process_registry = Arc::new(bb_process::FileRegistryStore::new(tmp.path()));
@@ -86,10 +86,10 @@ fn make_factory(
         encryption_key: test_encryption_key(),
         agent_registry,
         acp_agent_service,
-        data_dir: PathBuf::from("/tmp/aionrs-test"),
+        data_dir: PathBuf::from("/tmp/bbrs-test"),
         dump_prompts: false,
         broadcaster: Arc::new(BroadcastEventBus::new(16)),
-        backend_binary_path: Arc::new(PathBuf::from("/tmp/aionrs-test/bbcore")),
+        backend_binary_path: Arc::new(PathBuf::from("/tmp/bbrs-test/bbcore")),
         mcp_server_repo: None,
         session_spawner,
         // No hook bridge in this test: it exercises provider wiring, not the
@@ -99,17 +99,17 @@ fn make_factory(
     })
 }
 
-fn make_aionrs_options(
+fn make_bbrs_options(
     conversation_id: &str,
     workspace: &str,
     model: ProviderWithModel,
-    config: AionrsBuildExtra,
+    config: BbrsBuildExtra,
 ) -> BuildTaskOptions {
     BuildTaskOptions::new(AgentSessionContext {
         conversation: ConversationContext {
             conversation_id: conversation_id.to_owned(),
             user_id: "system_default_user".to_owned(),
-            agent_type: AgentType::Aionrs,
+            agent_type: AgentType::Bbrs,
             source: None,
         },
         workspace: WorkspaceContext {
@@ -121,7 +121,7 @@ fn make_aionrs_options(
         skills: vec![],
         runtime_env: vec![],
         team: None,
-        kind: AgentSessionKind::Aionrs(Box::new(AionrsSessionBuildContext {
+        kind: AgentSessionKind::Bbrs(Box::new(BbrsSessionBuildContext {
             config,
             team: None,
             belongs_to_team: false,
@@ -130,11 +130,11 @@ fn make_aionrs_options(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn aionrs_factory_returns_error_for_missing_provider() {
+async fn bbrs_factory_returns_error_for_missing_provider() {
     let (provider_repo, agent_registry, acp_agent_service) = setup().await;
     let factory = make_factory(provider_repo, agent_registry, acp_agent_service);
 
-    let options = make_aionrs_options(
+    let options = make_bbrs_options(
         "conv-test-1",
         "",
         ProviderWithModel {
@@ -142,7 +142,7 @@ async fn aionrs_factory_returns_error_for_missing_provider() {
             model: "gpt-4o".into(),
             use_model: None,
         },
-        AionrsBuildExtra::default(),
+        BbrsBuildExtra::default(),
     );
 
     let result = factory(options).await;
@@ -159,12 +159,12 @@ async fn aionrs_factory_returns_error_for_missing_provider() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn aionrs_factory_resolves_provider_from_db() {
+async fn bbrs_factory_resolves_provider_from_db() {
     let (provider_repo, agent_registry, acp_agent_service) = setup().await;
     insert_test_provider(&*provider_repo, "prov-001", "openai").await;
     let factory = make_factory(provider_repo, agent_registry, acp_agent_service);
 
-    let options = make_aionrs_options(
+    let options = make_bbrs_options(
         "conv-test-2",
         "/tmp/test-workspace",
         ProviderWithModel {
@@ -172,7 +172,7 @@ async fn aionrs_factory_resolves_provider_from_db() {
             model: "gpt-4o".into(),
             use_model: None,
         },
-        AionrsBuildExtra::default(),
+        BbrsBuildExtra::default(),
     );
 
     let result = factory(options).await;
@@ -180,12 +180,12 @@ async fn aionrs_factory_resolves_provider_from_db() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn aionrs_factory_respects_use_model_override() {
+async fn bbrs_factory_respects_use_model_override() {
     let (provider_repo, agent_registry, acp_agent_service) = setup().await;
     insert_test_provider(&*provider_repo, "prov-002", "openai").await;
     let factory = make_factory(provider_repo, agent_registry, acp_agent_service);
 
-    let options = make_aionrs_options(
+    let options = make_bbrs_options(
         "conv-test-3",
         "/tmp/test-workspace",
         ProviderWithModel {
@@ -193,7 +193,7 @@ async fn aionrs_factory_respects_use_model_override() {
             model: "gpt-4o".into(),
             use_model: Some("gpt-5.4".into()),
         },
-        AionrsBuildExtra::default(),
+        BbrsBuildExtra::default(),
     );
 
     let result = factory(options).await;

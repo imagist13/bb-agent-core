@@ -32,7 +32,7 @@ async fn retired_team_policy_keys_are_stripped_from_every_seeded_policy() {
 
 /// The known-good whitelist (migration 014) survives 033. These rows are
 /// load-bearing: on a fresh install claude/codex/gemini have NULL capabilities
-/// until their first handshake, and aionrs has a NULL backend the capability
+/// until their first handshake, and bbrs has a NULL backend the capability
 /// inference cannot judge at all — without the flag they would not be selectable.
 #[tokio::test]
 async fn known_good_team_whitelist_survives() {
@@ -53,14 +53,14 @@ async fn known_good_team_whitelist_survives() {
         );
     }
 
-    let aionrs = repo
+    let bbrs = repo
         .list_all()
         .await
         .unwrap()
         .into_iter()
-        .find(|row| row.agent_type == "aionrs")
-        .expect("aionrs row is seeded");
-    let policy: serde_json::Value = serde_json::from_str(aionrs.behavior_policy.as_deref().unwrap()).unwrap();
+        .find(|row| row.agent_type == "bbrs")
+        .expect("bbrs row is seeded");
+    let policy: serde_json::Value = serde_json::from_str(bbrs.behavior_policy.as_deref().unwrap()).unwrap();
     assert_eq!(policy.get("supports_team"), Some(&serde_json::Value::Bool(true)));
 }
 

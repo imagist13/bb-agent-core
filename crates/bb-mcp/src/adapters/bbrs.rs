@@ -8,12 +8,12 @@ use crate::types::McpServerTransport;
 
 use super::cli_helpers::{DETECT_TIMEOUT, is_cli_installed, run_cli, run_cli_strict};
 
-const CLI_NAME: &str = "aionrs";
+const CLI_NAME: &str = "bbrs";
 
-/// MCP Agent adapter for Aionrs.
+/// MCP Agent adapter for Bbrs.
 ///
-/// Aionrs stores MCP configuration in a TOML config file. The config path
-/// is obtained via `aionrs --config-path`.
+/// Bbrs stores MCP configuration in a TOML config file. The config path
+/// is obtained via `bbrs --config-path`.
 ///
 /// # Config Format (TOML)
 ///
@@ -33,12 +33,12 @@ const CLI_NAME: &str = "aionrs";
 /// [mcp.servers.remote-server.headers]
 /// Authorization = "Bearer xxx"
 /// ```
-pub struct AionrsAdapter;
+pub struct BbrsAdapter;
 
 #[async_trait::async_trait]
-impl McpAgentAdapter for AionrsAdapter {
+impl McpAgentAdapter for BbrsAdapter {
     fn source(&self) -> McpSource {
-        McpSource::Aionrs
+        McpSource::Bbrs
     }
 
     async fn is_installed(&self) -> Result<bool, McpError> {
@@ -171,9 +171,9 @@ impl McpAgentAdapter for AionrsAdapter {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/// Resolve the TOML config file path from the `aionrs` CLI.
+/// Resolve the TOML config file path from the `bbrs` CLI.
 ///
-/// Newer `aionrs` exposes this via the `config path` subcommand; older
+/// Newer `bbrs` exposes this via the `config path` subcommand; older
 /// versions used the `--config-path` flag. We try the subcommand first and
 /// fall back to the legacy flag so both CLI versions keep working. The
 /// subcommand attempt uses `run_cli` (tolerating a non-zero exit) so an old
@@ -186,12 +186,12 @@ async fn get_config_path() -> Result<String, McpError> {
         }
     }
 
-    // Legacy fallback for `aionrs` versions predating the `config` subcommand.
+    // Legacy fallback for `bbrs` versions predating the `config` subcommand.
     let stdout = run_cli_strict(CLI_NAME, &["--config-path"], DETECT_TIMEOUT).await?;
     let path = stdout.trim().to_owned();
     if path.is_empty() {
         return Err(McpError::AgentOperationFailed(
-            "aionrs config path returned empty output".into(),
+            "bbrs config path returned empty output".into(),
         ));
     }
     Ok(path)
@@ -344,8 +344,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn source_is_aionrs() {
-        assert_eq!(AionrsAdapter.source(), McpSource::Aionrs);
+    fn source_is_bbrs() {
+        assert_eq!(BbrsAdapter.source(), McpSource::Bbrs);
     }
 
     // -- parse_toml_servers ---------------------------------------------------
@@ -611,7 +611,7 @@ args = ["srv.js"]
 
     #[test]
     fn trait_is_object_safe() {
-        let adapter: Box<dyn McpAgentAdapter> = Box::new(AionrsAdapter);
-        assert_eq!(adapter.source(), McpSource::Aionrs);
+        let adapter: Box<dyn McpAgentAdapter> = Box::new(BbrsAdapter);
+        assert_eq!(adapter.source(), McpSource::Bbrs);
     }
 }

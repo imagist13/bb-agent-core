@@ -48,7 +48,7 @@ async fn fake_conversations() -> axum::Json<serde_json::Value> {
                 {
                     "id": "conv-idle",
                     "name": "Idle conversation",
-                    "type": "aionrs",
+                    "type": "bbrs",
                     "status": "idle"
                 }
             ],

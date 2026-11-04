@@ -11,10 +11,11 @@ pub enum AgentType {
     OpenclawGateway,
     Nanobot,
     Remote,
-    Aionrs,
+    /// The embedded in-process engine.
+    Bbrs,
     /// Google Antigravity, driven through the `agy` CLI. A direct-CLI backend
     /// (one process per turn, `-p --output-format stream-json`) — NOT an ACP
-    /// vendor, and unlike `Aionrs` it does spawn an external process.
+    /// vendor, and unlike `Bbrs` it does spawn an external process.
     Antigravity,
     /// Legacy Gemini conversations. Kept solely so that historical rows
     /// with `type='gemini'` remain readable in the conversation list and
@@ -37,7 +38,7 @@ impl AgentType {
             AgentType::OpenclawGateway => "OpenClaw Gateway",
             AgentType::Nanobot => "Nanobot",
             AgentType::Remote => "Remote",
-            AgentType::Aionrs => "bbdev",
+            AgentType::Bbrs => "bbdev",
             AgentType::Antigravity => "Antigravity",
             AgentType::Gemini => "Gemini (legacy)",
             AgentType::Codex => "Codex (legacy)",
@@ -50,7 +51,7 @@ impl AgentType {
             AgentType::OpenclawGateway => "openclaw-gateway",
             AgentType::Nanobot => "nanobot",
             AgentType::Remote => "remote",
-            AgentType::Aionrs => "aionrs",
+            AgentType::Bbrs => "bbrs",
             AgentType::Antigravity => "antigravity",
             AgentType::Gemini => "gemini",
             AgentType::Codex => "codex",
@@ -58,7 +59,7 @@ impl AgentType {
     }
 
     pub fn supports_new_conversation(&self) -> bool {
-        matches!(self, AgentType::Acp | AgentType::Aionrs | AgentType::Antigravity)
+        matches!(self, AgentType::Acp | AgentType::Bbrs | AgentType::Antigravity)
     }
 
     pub fn is_deprecated_runtime(&self) -> bool {
@@ -97,7 +98,7 @@ impl AgentType {
     /// Codex conversations use ACP metadata with `backend = "codex"`.
     pub fn native_skills_dirs(&self) -> Option<&'static [&'static str]> {
         match self {
-            AgentType::Aionrs => Some(&[".aionrs/skills"]),
+            AgentType::Bbrs => Some(&[".bbrs/skills"]),
             // Verified 2026-07-31 against agy 1.1.8: a skill at
             // `.agents/skills/<name>/SKILL.md` is discovered and executed in
             // headless (`-p`) runs. agy also accepts `.agent/` / `_agents/` /
@@ -147,7 +148,7 @@ impl AgentType {
             // neutral `default` here instead would be indistinguishable from a
             // user who simply picked the default mode.
             AgentType::Antigravity => "yolo",
-            AgentType::Aionrs
+            AgentType::Bbrs
             | AgentType::Gemini
             | AgentType::Codex
             | AgentType::OpenclawGateway
@@ -320,7 +321,7 @@ pub enum McpSource {
     CodeBuddy,
     #[serde(rename = "opencode")]
     OpenCode,
-    Aionrs,
+    Bbrs,
     Nanobot,
     Bb,
 }
@@ -342,7 +343,7 @@ mod tests {
     #[test]
     fn test_agent_type_display_names() {
         assert_eq!(AgentType::OpenclawGateway.display_name(), "OpenClaw Gateway");
-        assert_eq!(AgentType::Aionrs.display_name(), "bbdev");
+        assert_eq!(AgentType::Bbrs.display_name(), "bbdev");
         assert_eq!(AgentType::Nanobot.display_name(), "Nanobot");
         assert_eq!(AgentType::Remote.display_name(), "Remote");
         assert_eq!(AgentType::Acp.display_name(), "ACP");
@@ -351,10 +352,10 @@ mod tests {
 
     #[test]
     fn test_agent_type_id_stability() {
-        let id = AgentType::Aionrs.id();
+        let id = AgentType::Bbrs.id();
         assert_eq!(id.len(), 8);
         assert!(id.chars().all(|c| c.is_ascii_hexdigit()));
-        assert_eq!(AgentType::Aionrs.id(), AgentType::Aionrs.id());
+        assert_eq!(AgentType::Bbrs.id(), AgentType::Bbrs.id());
     }
 
     #[test]
@@ -364,7 +365,7 @@ mod tests {
             AgentType::OpenclawGateway,
             AgentType::Nanobot,
             AgentType::Remote,
-            AgentType::Aionrs,
+            AgentType::Bbrs,
             AgentType::Codex,
         ]
         .iter()
@@ -390,7 +391,7 @@ mod tests {
             (AgentType::OpenclawGateway, "openclaw-gateway"),
             (AgentType::Nanobot, "nanobot"),
             (AgentType::Remote, "remote"),
-            (AgentType::Aionrs, "aionrs"),
+            (AgentType::Bbrs, "bbrs"),
             (AgentType::Codex, "codex"),
         ];
         for (variant, expected) in cases {
@@ -404,7 +405,7 @@ mod tests {
     #[test]
     fn agent_type_new_conversation_support_policy_is_explicit() {
         assert!(AgentType::Acp.supports_new_conversation());
-        assert!(AgentType::Aionrs.supports_new_conversation());
+        assert!(AgentType::Bbrs.supports_new_conversation());
 
         assert!(!AgentType::Gemini.supports_new_conversation());
         assert!(!AgentType::Codex.supports_new_conversation());
@@ -416,7 +417,7 @@ mod tests {
     #[test]
     fn agent_type_deprecated_runtime_policy_matches_new_conversation_support() {
         assert!(!AgentType::Acp.is_deprecated_runtime());
-        assert!(!AgentType::Aionrs.is_deprecated_runtime());
+        assert!(!AgentType::Bbrs.is_deprecated_runtime());
 
         assert!(AgentType::Gemini.is_deprecated_runtime());
         assert!(AgentType::Codex.is_deprecated_runtime());
@@ -478,7 +479,7 @@ mod tests {
             (McpSource::Codex, r#""codex""#),
             (McpSource::CodeBuddy, r#""codebuddy""#),
             (McpSource::OpenCode, r#""opencode""#),
-            (McpSource::Aionrs, r#""aionrs""#),
+            (McpSource::Bbrs, r#""bbrs""#),
             (McpSource::Nanobot, r#""nanobot""#),
             (McpSource::Bb, r#""bb""#),
         ];
@@ -513,7 +514,7 @@ mod tests {
         assert_eq!(AgentType::Acp.full_auto_mode_id(Some("gemini")), "yolo");
         assert_eq!(AgentType::Acp.full_auto_mode_id(Some("hermes")), "default");
         assert_eq!(AgentType::Acp.full_auto_mode_id(None), "yolo");
-        assert_eq!(AgentType::Aionrs.full_auto_mode_id(None), "yolo");
+        assert_eq!(AgentType::Bbrs.full_auto_mode_id(None), "yolo");
         assert_eq!(AgentType::Remote.full_auto_mode_id(None), "yolo");
     }
 

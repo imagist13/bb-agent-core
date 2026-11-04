@@ -1,6 +1,6 @@
 //! Resolve `@@` conversation references at the send boundary.
 //!
-//! Mirrors `[[AION_FILES]]` (`bb-project/src/chat_files.rs`): the block is
+//! Mirrors `[[BB_FILES]]` (`bb-project/src/chat_files.rs`): the block is
 //! appended to the message content and persisted verbatim, so persistence,
 //! broadcast, and agent input all see the same bytes.
 

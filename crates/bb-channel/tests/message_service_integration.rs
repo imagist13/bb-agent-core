@@ -75,7 +75,7 @@ impl ScriptedAgent {
 #[async_trait]
 impl IAgentTask for ScriptedAgent {
     fn agent_type(&self) -> AgentType {
-        AgentType::Aionrs
+        AgentType::Bbrs
     }
 
     fn conversation_id(&self) -> &str {
@@ -235,7 +235,7 @@ async fn send_to_agent_warms_cold_task_before_returning_stream_subscription() {
     let session = AssistantSessionRow {
         id: "session-1".to_owned(),
         user_id: "channel-user-1".to_owned(),
-        agent_type: "aionrs".to_owned(),
+        agent_type: "bbrs".to_owned(),
         conversation_id: None,
         workspace: None,
         chat_id: Some("7088048016".to_owned()),
@@ -313,7 +313,7 @@ async fn send_to_agent_persists_assistant_snapshot_for_channel_bound_assistant()
     let session = AssistantSessionRow {
         id: "session-assisted".to_owned(),
         user_id: "channel-user-1".to_owned(),
-        agent_type: "aionrs".to_owned(),
+        agent_type: "bbrs".to_owned(),
         conversation_id: None,
         workspace: None,
         chat_id: Some("7088048016".to_owned()),
@@ -390,7 +390,7 @@ async fn send_to_agent_rejects_unresolvable_channel_assistant_binding() {
     let session = AssistantSessionRow {
         id: "session-assisted-missing".to_owned(),
         user_id: "channel-user-missing".to_owned(),
-        agent_type: "aionrs".to_owned(),
+        agent_type: "bbrs".to_owned(),
         conversation_id: None,
         workspace: None,
         chat_id: Some("7088048017".to_owned()),
@@ -410,7 +410,7 @@ async fn send_to_agent_rejects_unresolvable_channel_assistant_binding() {
 }
 
 #[tokio::test]
-async fn send_to_agent_without_saved_binding_defaults_to_bare_aionrs_assistant() {
+async fn send_to_agent_without_saved_binding_defaults_to_bare_bbrs_assistant() {
     let db = init_database_memory().await.unwrap();
     let pool = db.pool().clone();
 
@@ -437,9 +437,9 @@ async fn send_to_agent_without_saved_binding_defaults_to_bare_aionrs_assistant()
     conversation_svc.with_assistant_preference_repo(assistant_preference_repo);
     definition_repo
         .upsert(&bare_assistant_definition_params(
-            "asstdef-channel-aionrs",
-            "bare-aionrs",
-            "aionrs",
+            "asstdef-channel-bbrs",
+            "bare-bbrs",
+            "bbrs",
         ))
         .await
         .unwrap();
@@ -448,9 +448,9 @@ async fn send_to_agent_without_saved_binding_defaults_to_bare_aionrs_assistant()
     let message_svc = ChannelMessageService::new(conversation_svc, Arc::clone(&task_manager), settings);
 
     let session = AssistantSessionRow {
-        id: "session-assisted-default-aionrs".to_owned(),
+        id: "session-assisted-default-bbrs".to_owned(),
         user_id: "channel-user-default".to_owned(),
-        agent_type: "aionrs".to_owned(),
+        agent_type: "bbrs".to_owned(),
         conversation_id: None,
         workspace: None,
         chat_id: Some("7088048018".to_owned()),
@@ -474,10 +474,10 @@ async fn send_to_agent_without_saved_binding_defaults_to_bare_aionrs_assistant()
         .unwrap()
         .unwrap();
 
-    assert_eq!(snapshot.assistant_id, "bare-aionrs");
+    assert_eq!(snapshot.assistant_id, "bare-bbrs");
     assert_eq!(snapshot.agent_id, "632f31d2");
-    assert_eq!(conversation.r#type, AgentType::Aionrs.serde_name());
-    assert_eq!(conversation.name, "tg-aionrs-70880480");
+    assert_eq!(conversation.r#type, AgentType::Bbrs.serde_name());
+    assert_eq!(conversation.name, "tg-bbrs-70880480");
 }
 
 #[tokio::test]
@@ -528,7 +528,7 @@ async fn send_to_agent_without_assistant_name_falls_back_to_legacy_channel_name(
     let session = AssistantSessionRow {
         id: "session-assisted-fallback-name".to_owned(),
         user_id: "channel-user-2".to_owned(),
-        agent_type: "aionrs".to_owned(),
+        agent_type: "bbrs".to_owned(),
         conversation_id: None,
         workspace: None,
         chat_id: Some("7088048016".to_owned()),

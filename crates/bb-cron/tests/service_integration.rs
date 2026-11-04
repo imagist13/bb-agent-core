@@ -449,12 +449,12 @@ impl IConversationRepository for StubConvRepo {
                 folder_id: None,
                 name_source: None,
             }
-        } else if id == "conv_mode_aionrs" {
+        } else if id == "conv_mode_bbrs" {
             bb_db::models::ConversationRow {
                 id: id.into(),
                 user_id: "u1".into(),
-                name: "Aionrs Chat".into(),
-                r#type: "aionrs".into(),
+                name: "Bbrs Chat".into(),
+                r#type: "bbrs".into(),
                 model: Some(
                     serde_json::json!({
                         "provider_id": "anthropic",
@@ -468,8 +468,8 @@ impl IConversationRepository for StubConvRepo {
                 channel_chat_id: None,
                 extra: serde_json::json!({
                     "backend": "anthropic",
-                    "agent_name": "Aion CLI",
-                    "workspace": ensure_named_workspace_path("bb-cron-service-aionrs-workspace"),
+                    "agent_name": "bbdev",
+                    "workspace": ensure_named_workspace_path("bb-cron-service-bbrs-workspace"),
                     "session_mode": "default",
                     "current_model_id": "claude-sonnet-4-20250514"
                 })
@@ -1216,7 +1216,7 @@ async fn seed_bare_assistant_definitions(repo: &Arc<dyn IAssistantDefinitionRepo
     for (definition_id, assistant_id, agent_backend) in [
         ("asstdef_bare_gemini", "bare:cc126dd5", "gemini"),
         ("asstdef_bare_codex", "bare:8e1acf31", "codex"),
-        ("asstdef_bare_aionrs", "bare:632f31d2", "aionrs"),
+        ("asstdef_bare_bbrs", "bare:632f31d2", "bbrs"),
     ] {
         seed_assistant_definition(repo, definition_id, assistant_id, agent_backend).await;
     }
@@ -1247,7 +1247,7 @@ fn seeded_agent_id(value: &str) -> &str {
         "claude" => "2d23ff1c",
         "codex" => "8e1acf31",
         "gemini" => "cc126dd5",
-        "aionrs" => "632f31d2",
+        "bbrs" => "632f31d2",
         other => other,
     }
 }
@@ -1376,15 +1376,15 @@ async fn create_job_requires_assistant_id_for_new_jobs() {
 }
 
 #[tokio::test]
-async fn create_job_derives_runtime_type_from_aionrs_assistant() {
+async fn create_job_derives_runtime_type_from_bbrs_assistant() {
     let (svc, _, _, _, definition_repo, _) = setup_with_assistant_repos().await;
-    seed_assistant_definition(&definition_repo, "asstdef_runtime_aionrs", "assistant-aionrs", "aionrs").await;
+    seed_assistant_definition(&definition_repo, "asstdef_runtime_bbrs", "assistant-bbrs", "bbrs").await;
 
-    let mut req = make_create_req("Assistant Aionrs", every_60s());
+    let mut req = make_create_req("Assistant Bbrs", every_60s());
     req.agent_config = Some(bb_api_types::CronAgentConfigWriteDto {
-        name: "Aionrs Assistant".into(),
+        name: "Bbrs Assistant".into(),
         cli_path: None,
-        assistant_id: Some("assistant-aionrs".into()),
+        assistant_id: Some("assistant-bbrs".into()),
         mode: Some("yolo".into()),
         model_id: Some("gemini-3.1-pro-preview".into()),
         model: Some(ProviderWithModel {
@@ -1398,7 +1398,7 @@ async fn create_job_derives_runtime_type_from_aionrs_assistant() {
 
     let job = svc.add_job("u1", req).await.unwrap();
 
-    assert_eq!(job.agent_type, "aionrs");
+    assert_eq!(job.agent_type, "bbrs");
 }
 
 #[tokio::test]
@@ -1411,7 +1411,7 @@ async fn create_job_derives_runtime_type_from_assistant_overlay_override() {
         "claude",
     )
     .await;
-    seed_assistant_overlay(&overlay_repo, "asstdef_runtime_override", Some("aionrs")).await;
+    seed_assistant_overlay(&overlay_repo, "asstdef_runtime_override", Some("bbrs")).await;
 
     let mut req = make_create_req("Assistant Override", every_60s());
     req.agent_config = Some(bb_api_types::CronAgentConfigWriteDto {
@@ -1431,7 +1431,7 @@ async fn create_job_derives_runtime_type_from_assistant_overlay_override() {
 
     let job = svc.add_job("u1", req).await.unwrap();
 
-    assert_eq!(job.agent_type, "aionrs");
+    assert_eq!(job.agent_type, "bbrs");
 }
 
 #[tokio::test]

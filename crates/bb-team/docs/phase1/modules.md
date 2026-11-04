@@ -958,7 +958,7 @@ Wave 5（3 人关键路径 + 可并行点）
 | 项 | 内容 |
 |---|---|
 | 目标文件 | `crates/bb-team/src/guide/capability.rs`（新增） |
-| 职责 | 只做纯函数：`pub fn is_team_capable_backend(backend: &str, mcp_stdio_capable: bool) -> bool` + 硬白名单常量 `TEAM_CAPABLE_BACKENDS = &["claude", "codex", "gemini", "aionrs"]` |
+| 职责 | 只做纯函数：`pub fn is_team_capable_backend(backend: &str, mcp_stdio_capable: bool) -> bool` + 硬白名单常量 `TEAM_CAPABLE_BACKENDS = &["claude", "codex", "gemini", "bbrs"]` |
 | 依赖 | 无 |
 | 测试 | 3 条：白名单命中；非白名单 + mcp_stdio_capable=true 命中；非白名单 + false 不命中 |
 | 预估 LoC | 40 · 预估人天 0.3 |

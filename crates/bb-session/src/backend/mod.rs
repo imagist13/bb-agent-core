@@ -163,7 +163,7 @@ pub trait BackendConnection: Send + Sync {
 
 /// A neutral, SDK-free MCP server spec (Wave 0c). Carries one resolved MCP server
 /// into `open_session` so each backend serializes it into ITS OWN wire shape (acp
-/// → `session/new`|`session/load` `mcpServers[]`; codex → `thread/start`; aionrs →
+/// → `session/new`|`session/load` `mcpServers[]`; codex → `thread/start`; bbrs →
 /// its `McpServerConfig` map). Deliberately crate-local — `bb-session` stays
 /// self-contained (no `bb-api-types`/ACP-SDK dep, §Cargo.toml). The app
 /// boundary (which owns the catalog + async command resolution) converts its own
@@ -218,14 +218,14 @@ pub struct SessionInit {
     /// User/team/guide MCP servers, already resolved + flattened by the app
     /// boundary. Empty = no injection (the pre-0c default).
     pub mcp_servers: Vec<McpServerSpec>,
-    /// Skill ids/names to surface to the agent on the first turn (acp/aionrs
+    /// Skill ids/names to surface to the agent on the first turn (acp/bbrs
     /// deliver these via the first prompt, not a `session/new` param).
     ///
     /// NB: claude/codex direct-CLI backends intentionally do NOT consume this.
     /// They receive skills through BBUI's own per-conversation view directory
     /// instead — claude via a `--plugin-dir` launch flag, codex via a
     /// `skills/extraRoots/set` request carrying [`Self::skill_view_skills_dir`].
-    /// The field is carried for the aionrs/acp first-prompt delivery path only.
+    /// The field is carried for the bbrs/acp first-prompt delivery path only.
     pub skills: Vec<String>,
     /// Absolute path to this conversation's SKILLS ROOT inside BBUI's own view
     /// directory (`{view}/skills`, which directly holds `{name}/SKILL.md`).
@@ -241,14 +241,14 @@ pub struct SessionInit {
     /// `{cwd}/.agents/skills`, which BBUI no longer creates. Empty = no skills.
     pub skill_dirs: Vec<SkillDirSpec>,
     /// Composed system prompt / preset context (the `compose_preset_context`
-    /// output + aionrs `preset_rules`-merged prompt). Delivered first-message.
+    /// output + bbrs `preset_rules`-merged prompt). Delivered first-message.
     pub preset_context: Option<String>,
-    /// Opaque persisted session snapshot for resume (aionrs `SessionManager` JSON
+    /// Opaque persisted session snapshot for resume (bbrs `SessionManager` JSON
     /// blob). Kept as `serde_json::Value` so `bb-session` need not depend on
-    /// the `aion-agent` `Session` type; the aionrs backend deserializes it.
+    /// the `aion-agent` `Session` type; the bbrs backend deserializes it.
     pub session_snapshot: Option<serde_json::Value>,
     /// Explicit resume flag. acp/codex resume via `SessionSpec::Resume`; this is the
-    /// aionrs equivalent + the single source of truth for "sanitize on resume".
+    /// bbrs equivalent + the single source of truth for "sanitize on resume".
     pub resume: bool,
 }
 

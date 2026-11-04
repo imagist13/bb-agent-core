@@ -977,7 +977,7 @@ impl AssistantService {
     ///
     /// Inference rule (ELECTRON-1J1 / 1KV):
     /// 1. If any enabled provider exists (Anthropic, OpenAI, custom,
-    ///    Bedrock, Vertex, …), return `"aionrs"`. AionRS speaks both
+    ///    Bedrock, Vertex, …), return `"bbrs"`. bbrs speaks both
     ///    OpenAI-compatible and Anthropic-protocol APIs over the
     ///    user-configured base URL and does not require any third-party
     ///    CLI to be installed. CLI-based agents (`claude`, `gemini`)
@@ -1000,7 +1000,7 @@ impl AssistantService {
             .map_err(|e| AssistantError::Internal(format!("failed to list providers: {e}")))?;
 
         if providers.iter().any(|p| p.enabled) {
-            self.resolve_agent_id_for_agent_ref(user_id, "aionrs").await
+            self.resolve_agent_id_for_agent_ref(user_id, "bbrs").await
         } else {
             Err(AssistantError::BadRequest(
                 "Cannot create assistant: no providers configured. Add a provider before creating an assistant, \
@@ -2824,9 +2824,9 @@ fn assistant_projection_for_definition(
     let fallback_runtime_backend = resolved_runtime_backend.unwrap_or(effective_agent_id);
 
     // An agent row identifies its runtime key by `backend` for vendor ACP
-    // agents, but aionrs (the built-in Rust agent) has a NULL `backend` and is
-    // keyed by its `agent_type` ("aionrs") instead. Match on either so aionrs
-    // assistants resolve to the aionrs row rather than falling back to Missing.
+    // agents, but bbrs (the built-in Rust agent) has a NULL `backend` and is
+    // keyed by its `agent_type` ("bbrs") instead. Match on either so bbrs
+    // assistants resolve to the bbrs row rather than falling back to Missing.
     let row_matches_backend = |row: &&AgentManagementRow| {
         row.backend.as_deref() == Some(effective_agent_id)
             || row.agent_type.serde_name() == effective_agent_id
@@ -3643,7 +3643,7 @@ mod tests {
     }
 
     /// Default fixture: seeded with a single OpenAI-compatible provider so
-    /// `resolve_default_agent_type` returns `"aionrs"`. Tests that need to
+    /// `resolve_default_agent_type` returns `"bbrs"`. Tests that need to
     /// exercise the no-provider or anthropic-only branches construct their
     /// own fixture via [`fixture_with_options`].
     async fn fixture() -> Fixture {
@@ -3665,7 +3665,7 @@ mod tests {
         /// asserts the no-provider error path.
         no_default_provider: bool,
         /// When set, the seeded provider's `platform` is overridden.
-        /// Defaults to `"openai"` so existing tests get an `"aionrs"`
+        /// Defaults to `"openai"` so existing tests get an `"bbrs"`
         /// default agent type.
         seed_platform: Option<&'static str>,
         agent_rows: Vec<bb_api_types::AgentManagementRow>,
@@ -3953,7 +3953,7 @@ mod tests {
                 description_i18n: "{}",
                 avatar_type: "emoji",
                 avatar_value: Some("🙂"),
-                agent_id: "aionrs",
+                agent_id: "bbrs",
                 rule_resource_type: "user_file",
                 rule_resource_ref: Some("custom-canonical-only"),
                 recommended_prompts: "[]",
@@ -5035,12 +5035,12 @@ mod tests {
         // still expose the concrete agent id so the frontend does not bind it
         // through an overloaded runtime backend label.
         let mut agent_row = mk_agent_row(
-            "agent-aionrs",
-            "aionrs",
+            "agent-bbrs",
+            "bbrs",
             bb_api_types::AgentManagementStatus::Online,
         );
         agent_row.backend = None;
-        agent_row.agent_type = bb_common::AgentType::Aionrs;
+        agent_row.agent_type = bb_common::AgentType::Bbrs;
 
         let fx = fixture_with_options(FixtureOpts {
             agent_rows: vec![agent_row],
@@ -5051,31 +5051,31 @@ mod tests {
         let list = fx.service.list().await.unwrap();
         let bare = list
             .iter()
-            .find(|assistant| assistant.id == "bare:agent-aionrs")
+            .find(|assistant| assistant.id == "bare:agent-bbrs")
             .unwrap();
-        assert_eq!(bare.agent_id, "agent-aionrs");
+        assert_eq!(bare.agent_id, "agent-bbrs");
     }
 
     #[tokio::test]
-    async fn aionrs_assistant_resolves_agent_status_via_agent_type_not_backend() {
-        // Regression: an assistant whose engine is aionrs must match the aionrs
-        // agent row by `agent_type` ("aionrs"), since that row's `backend` is
+    async fn bbrs_assistant_resolves_agent_status_via_agent_type_not_backend() {
+        // Regression: an assistant whose engine is bbrs must match the bbrs
+        // agent row by `agent_type` ("bbrs"), since that row's `backend` is
         // NULL. Matching on `backend` alone left the row unresolved and
-        // mislabelled every aionrs assistant as Missing/unavailable.
-        let mut aionrs_row = mk_agent_row(
-            "agent-aionrs",
-            "aionrs",
+        // mislabelled every bbrs assistant as Missing/unavailable.
+        let mut bbrs_row = mk_agent_row(
+            "agent-bbrs",
+            "bbrs",
             bb_api_types::AgentManagementStatus::Online,
         );
-        aionrs_row.backend = None;
-        aionrs_row.agent_type = bb_common::AgentType::Aionrs;
+        bbrs_row.backend = None;
+        bbrs_row.agent_type = bb_common::AgentType::Bbrs;
 
-        let mut builtin = mk_builtin("builtin-aionrs", "Aion Assistant");
-        builtin.agent_ref = "aionrs".into();
+        let mut builtin = mk_builtin("builtin-bbrs", "BB Assistant");
+        builtin.agent_ref = "bbrs".into();
 
         let fx = fixture_with_options(FixtureOpts {
             builtins: vec![builtin],
-            agent_rows: vec![aionrs_row],
+            agent_rows: vec![bbrs_row],
             ..Default::default()
         })
         .await;
@@ -5083,12 +5083,12 @@ mod tests {
         let list = fx.service.list().await.unwrap();
         let assistant = list
             .iter()
-            .find(|assistant| assistant.id == "builtin-aionrs")
-            .expect("aionrs builtin assistant should be listed");
+            .find(|assistant| assistant.id == "builtin-bbrs")
+            .expect("bbrs builtin assistant should be listed");
         assert_eq!(
             assistant.agent_status,
             bb_api_types::AgentManagementStatus::Online,
-            "aionrs assistant should resolve to the online aionrs agent row, not Missing"
+            "bbrs assistant should resolve to the online bbrs agent row, not Missing"
         );
     }
 
@@ -6603,7 +6603,7 @@ mod tests {
         let fx = fixture_with_options(FixtureOpts {
             agent_rows: vec![mk_agent_row(
                 "632f31d2",
-                "aionrs",
+                "bbrs",
                 bb_api_types::AgentManagementStatus::Online,
             )],
             ..Default::default()
@@ -6771,12 +6771,12 @@ mod tests {
     // Default agent inference (ELECTRON-1J1 / 1KV regression coverage)
     // -----------------------------------------------------------------------
 
-    /// Anthropic provider routes to AionRS, not the Claude Code CLI:
+    /// Anthropic provider routes to bbrs, not the Claude Code CLI:
     /// having an Anthropic API key does not imply the user has
     /// `claude` on `PATH`. CLI-based agents must be opted into
     /// explicitly.
     #[tokio::test]
-    async fn resolve_default_agent_id_routes_anthropic_provider_to_aionrs() {
+    async fn resolve_default_agent_id_routes_anthropic_provider_to_bbrs() {
         let fx = fixture_with_options(FixtureOpts {
             seed_platform: Some("anthropic"),
             ..Default::default()
@@ -6786,10 +6786,10 @@ mod tests {
         assert_eq!(resolved, "632f31d2");
     }
 
-    /// OpenAI / custom provider falls back to AionRS, the only BBUI
+    /// OpenAI / custom provider falls back to bbrs, the only BBUI
     /// agent that doesn't require a third-party CLI.
     #[tokio::test]
-    async fn resolve_default_agent_id_falls_back_to_aionrs_for_openai_provider() {
+    async fn resolve_default_agent_id_falls_back_to_bbrs_for_openai_provider() {
         let fx = fixture_with_options(FixtureOpts {
             seed_platform: Some("openai"),
             ..Default::default()
@@ -6799,10 +6799,10 @@ mod tests {
         assert_eq!(resolved, "632f31d2");
     }
 
-    /// Custom (non-anthropic, non-openai) platform also routes to AionRS,
+    /// Custom (non-anthropic, non-openai) platform also routes to bbrs,
     /// which handles OpenAI-compatible custom URLs.
     #[tokio::test]
-    async fn resolve_default_agent_id_handles_custom_platform_as_aionrs() {
+    async fn resolve_default_agent_id_handles_custom_platform_as_bbrs() {
         let fx = fixture_with_options(FixtureOpts {
             seed_platform: Some("custom"),
             ..Default::default()
@@ -6878,7 +6878,7 @@ mod tests {
     /// End-to-end regression for ELECTRON-1J1 / 1KV: creating an
     /// assistant with no `agent_id` and no Gemini CLI installed
     /// must NOT default to `"gemini"`. Any enabled provider — Anthropic
-    /// or otherwise — should resolve to `"aionrs"`, the only built-in
+    /// or otherwise — should resolve to `"bbrs"`, the only built-in
     /// agent that doesn't depend on a third-party CLI being on `PATH`.
     #[tokio::test]
     async fn create_without_agent_id_does_not_default_to_gemini_when_provider_exists() {
@@ -6903,7 +6903,7 @@ mod tests {
             );
             assert_eq!(
                 created.agent_id, "632f31d2",
-                "{platform} provider should resolve to aionrs"
+                "{platform} provider should resolve to bbrs"
             );
         }
     }

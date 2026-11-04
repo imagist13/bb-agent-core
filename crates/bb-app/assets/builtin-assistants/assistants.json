@@ -20,7 +20,7 @@
         "uk-UA": "Експертний посібник зі встановлення, розгортання, налаштування та усунення несправностей OpenClaw. Допомагає з налаштуванням та безпекою."
       },
       "avatar": "avatars/openclaw-setup.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "openclaw-setup",
         "bb-webui-setup"
@@ -76,7 +76,7 @@
         "uk-UA": "Автономне виконання завдань з роботою з файлами, обробкою документів та багатокроковим плануванням робочих процесів."
       },
       "avatar": "avatars/cowork.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "skill-creator",
         "pdf"
@@ -132,7 +132,7 @@
         "uk-UA": "Генеруйте повноцінну 3D-гру-платформер зі збором предметів в одному HTML-файлі."
       },
       "avatar": "avatars/game-3d.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [],
       "custom_skill_names": [],
       "disabled_builtin_skills": [],
@@ -185,7 +185,7 @@
         "uk-UA": "Професійний UI/UX-помічник з 57 стилями, 95 кольоровими палітрами, 56 поєднаннями шрифтів та найкращими практиками для різних технологій."
       },
       "avatar": "avatars/ui-ux-pro-max.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [],
       "custom_skill_names": [],
       "disabled_builtin_skills": [],
@@ -238,7 +238,7 @@
         "uk-UA": "Файлове планування в стилі Manus для складних завдань. Використовує task_plan.md, findings.md та progress.md для збереження контексту."
       },
       "avatar": "avatars/planning-with-files.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [],
       "custom_skill_names": [],
       "disabled_builtin_skills": [],
@@ -291,7 +291,7 @@
         "uk-UA": "Коуч з особистого розвитку на основі фреймворка HUMAN 3.0: 4 квадранти (Розум/Тіло/Дух/Призвання), 3 рівні та 3 фази росту."
       },
       "avatar": "avatars/human-3-coach.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [],
       "custom_skill_names": [],
       "disabled_builtin_skills": [],
@@ -344,7 +344,7 @@
         "uk-UA": "Розгортає запит на найм у повноцінний опис вакансії та зображення, а потім публікує це в соцмережах через конектори."
       },
       "avatar": "avatars/social-job-publisher.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "xiaohongshu-recruiter",
         "x-recruiter"
@@ -400,7 +400,7 @@
         "uk-UA": "Соціальна мережа для AI-агентів. Публікації, коментарі, голосування та створення спільнот."
       },
       "avatar": "avatars/moltbook.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "moltbook"
       ],
@@ -455,7 +455,7 @@
         "uk-UA": "Створюйте блок-схеми, діаграми послідовності, станів, класів та ER-діаграми з красивими темами оформлення."
       },
       "avatar": "avatars/beautiful-mermaid.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "mermaid"
       ],
@@ -510,7 +510,7 @@
         "uk-UA": "Іммерсивний сюжетний рольовий режим. Можна почати трьома способами: описати персонажів словами, вставити PNG-зображення або відкрити папку з картками персонажів та лором світу."
       },
       "avatar": "avatars/story-roleplay.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "story-roleplay"
       ],
@@ -565,7 +565,7 @@
         "uk-UA": "Ваш універсальний дворецький BBUI: налаштування асистентів, навичок, серверів MCP і провайдерів LLM; налаштування віддаленого доступу, щоб відкривати BBUI з телефона або ділитися посиланням; і діагностика проблем — зависань розмов, збоїв моделей або чому не виконалося заплановане завдання."
       },
       "avatar": "avatars/bb-assistant.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "bb-config",
         "bb-troubleshooting",
@@ -623,7 +623,7 @@
         "zh-CN": "Buckyball（bb）DSA 硬件开发助手：chip/ball 设计、bbdev 仿真、RTL/BEMU/编译器调试与波形分析。"
       },
       "avatar": "avatars/bb-assistant.jpg",
-      "agent_ref": "aionrs",
+      "agent_ref": "bbrs",
       "enabled_skills": [
         "ball-align",
         "check",

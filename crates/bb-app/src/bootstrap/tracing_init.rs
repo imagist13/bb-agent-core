@@ -24,14 +24,14 @@ const NOISE_SUPPRESSIONS: &[&str] = &[
     // out of default dev logs; bb_ai_agent::protocol::acp emits sanitized
     // summaries for the ACP flow we need to debug.
     "agent_client_protocol::jsonrpc=info",
-    // Aionrs provider/agent debug logs include raw request bodies and SSE
+    // Bbrs provider/agent debug logs include raw request bodies and SSE
     // chunks. Keep lifecycle info logs, but do not write prompt/output
     // payloads by default.
     "bbrs_agent=info",
     "bbrs_providers=info",
 ];
 
-const AIONRS_TARGETS: &[&str] = &[
+const BBRS_TARGETS: &[&str] = &[
     "bbrs_agent",
     "bbrs_config",
     "bbrs_compact",
@@ -43,7 +43,7 @@ const AIONRS_TARGETS: &[&str] = &[
     "bbrs_memory",
 ];
 
-const RAW_AIONRS_PAYLOAD_TARGETS: &[&str] = &["bbrs_agent", "bbrs_providers"];
+const RAW_BBRS_PAYLOAD_TARGETS: &[&str] = &["bbrs_agent", "bbrs_providers"];
 
 fn build_env_filter(log_level: Option<&str>) -> EnvFilter {
     let user_directives = log_level.unwrap_or("info");
@@ -54,20 +54,20 @@ fn build_env_filter(log_level: Option<&str>) -> EnvFilter {
 fn build_backend_filter(log_level: Option<&str>) -> EnvFilter {
     let user_directives = log_level.unwrap_or("info");
     let suppressions = NOISE_SUPPRESSIONS.join(",");
-    let aionrs_off: String = AIONRS_TARGETS
+    let bbrs_off: String = BBRS_TARGETS
         .iter()
         .map(|t| format!("{t}=off"))
         .collect::<Vec<_>>()
         .join(",");
-    EnvFilter::new(format!("{suppressions},{aionrs_off},{user_directives}"))
+    EnvFilter::new(format!("{suppressions},{bbrs_off},{user_directives}"))
 }
 
-fn build_aionrs_level(log_level: Option<&str>) -> String {
+fn build_bbrs_level(log_level: Option<&str>) -> String {
     let level = log_level.unwrap_or("info");
-    AIONRS_TARGETS
+    BBRS_TARGETS
         .iter()
         .map(|target| {
-            let target_level = if RAW_AIONRS_PAYLOAD_TARGETS.contains(target) {
+            let target_level = if RAW_BBRS_PAYLOAD_TARGETS.contains(target) {
                 "info"
             } else {
                 level
@@ -81,7 +81,7 @@ fn build_aionrs_level(log_level: Option<&str>) -> String {
 /// RAII guards that flush log buffers on drop. Hold for the process lifetime.
 pub struct LogGuards {
     _backend: tracing_appender::non_blocking::WorkerGuard,
-    _aionrs: tracing_appender::non_blocking::WorkerGuard,
+    _bbrs: tracing_appender::non_blocking::WorkerGuard,
 }
 
 const LOGGING_INIT_MESSAGE: &str = "failed to initialize logging";
@@ -178,7 +178,7 @@ pub fn init_tracing(
 
     let console_layer = fmt::layer().with_target(true).with_filter(build_env_filter(log_level));
 
-    // Backend file layer — excludes aion_* targets
+    // Backend file layer — excludes bbrs_* targets
     let file_appender = DailyDatedLogWriter::new(log_dir.to_path_buf(), "bbcore.log");
     let (non_blocking, backend_guard) = tracing_appender::non_blocking(file_appender);
 
@@ -189,31 +189,31 @@ pub fn init_tracing(
         .with_target(true)
         .with_filter(build_backend_filter(log_level));
 
-    // Aionrs file layer — only aion_* targets
-    let aionrs_level = build_aionrs_level(log_level);
-    let aionrs_filter = EnvFilter::try_new(&aionrs_level).map_err(|e| {
+    // Bbrs file layer — only bbrs_* targets
+    let bbrs_level = build_bbrs_level(log_level);
+    let bbrs_filter = EnvFilter::try_new(&bbrs_level).map_err(|e| {
         BootstrapError::new(
             BootstrapErrorCode::LoggingInitFailed,
             "logging.filter",
             LOGGING_INIT_MESSAGE,
         )
         .with_source(e)
-        .with_field("filter", aionrs_level.clone())
+        .with_field("filter", bbrs_level.clone())
         .with_field("logDir", active_log_dir.display().to_string())
     })?;
-    let aionrs_appender = DailyDatedLogWriter::new(log_dir.to_path_buf(), "aionrs.log");
-    let (aionrs_non_blocking, aionrs_guard) = tracing_appender::non_blocking(aionrs_appender);
-    let aionrs_layer = fmt::layer()
+    let bbrs_appender = DailyDatedLogWriter::new(log_dir.to_path_buf(), "bbrs.log");
+    let (bbrs_non_blocking, bbrs_guard) = tracing_appender::non_blocking(bbrs_appender);
+    let bbrs_layer = fmt::layer()
         .json()
-        .with_writer(aionrs_non_blocking)
+        .with_writer(bbrs_non_blocking)
         .with_ansi(false)
         .with_target(true)
-        .with_filter(aionrs_filter);
+        .with_filter(bbrs_filter);
 
     tracing_subscriber::registry()
         .with(console_layer)
         .with(backend_file_layer)
-        .with(aionrs_layer)
+        .with(bbrs_layer)
         .try_init()
         .map_err(|e| {
             BootstrapError::new(
@@ -240,7 +240,7 @@ pub fn init_tracing(
 
     Ok(LogGuards {
         _backend: backend_guard,
-        _aionrs: aionrs_guard,
+        _bbrs: bbrs_guard,
     })
 }
 
@@ -375,7 +375,7 @@ mod tests {
     }
 
     #[test]
-    fn env_filter_suppresses_raw_aionrs_provider_debug_even_when_debug_enabled() {
+    fn env_filter_suppresses_raw_bbrs_provider_debug_even_when_debug_enabled() {
         let subscriber = tracing_subscriber::registry().with(build_env_filter(Some("debug")));
         tracing::subscriber::with_default(subscriber, || {
             assert!(
@@ -387,15 +387,15 @@ mod tests {
                 "bbrs_providers debug logs include raw SSE chunks"
             );
             assert!(
-                tracing::enabled!(target: "bb_ai_agent::manager::aionrs::agent", Level::DEBUG),
-                "BBUI aionrs lifecycle debug logs should still be available"
+                tracing::enabled!(target: "bb_ai_agent::manager::bbrs::agent", Level::DEBUG),
+                "BBUI bbrs lifecycle debug logs should still be available"
             );
         });
     }
 
     #[test]
-    fn aionrs_file_level_suppresses_raw_provider_targets_even_when_debug_enabled() {
-        let level = build_aionrs_level(Some("debug"));
+    fn bbrs_file_level_suppresses_raw_provider_targets_even_when_debug_enabled() {
+        let level = build_bbrs_level(Some("debug"));
         assert!(level.contains("bbrs_agent=info"), "{level}");
         assert!(level.contains("bbrs_providers=info"), "{level}");
         assert!(level.contains("bbrs_tools=debug"), "{level}");

@@ -1,4 +1,4 @@
-//! Integration tests for file-based MCP Agent adapters (Opencode, Aionrs, Bb).
+//! Integration tests for file-based MCP Agent adapters (Opencode, Bbrs, Bb).
 //!
 //! These tests exercise the real filesystem read/write logic using temp
 //! directories. CLI detection (`is_installed`, `which`) is NOT tested here
@@ -237,26 +237,26 @@ mod opencode {
 }
 
 // ===========================================================================
-// Aionrs adapter (CLI + TOML-backed)
+// Bbrs adapter (CLI + TOML-backed)
 // ===========================================================================
 
-// Note: Full lifecycle tests for Aionrs require the `aionrs` CLI to be
-// installed (for `--config-path`). The unit tests in aionrs.rs thoroughly
+// Note: Full lifecycle tests for Bbrs require the `bbrs` CLI to be
+// installed (for `--config-path`). The unit tests in bbrs.rs thoroughly
 // cover TOML parsing, serialization, and roundtrip behavior. Here we
 // verify the public API surface.
 
-mod aionrs {
+mod bbrs {
     use super::*;
-    use bb_mcp::AionrsAdapter;
+    use bb_mcp::BbrsAdapter;
 
     #[test]
-    fn source_is_aionrs() {
-        assert_eq!(AionrsAdapter.source(), McpSource::Aionrs);
+    fn source_is_bbrs() {
+        assert_eq!(BbrsAdapter.source(), McpSource::Bbrs);
     }
 
     #[test]
     fn trait_object_safety() {
-        let adapter: Box<dyn McpAgentAdapter> = Box::new(AionrsAdapter);
-        assert_eq!(adapter.source(), McpSource::Aionrs);
+        let adapter: Box<dyn McpAgentAdapter> = Box::new(BbrsAdapter);
+        assert_eq!(adapter.source(), McpSource::Bbrs);
     }
 }

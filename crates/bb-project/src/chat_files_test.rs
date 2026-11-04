@@ -107,7 +107,7 @@ async fn resolves_project_root_ref_empty_relative_path() {
     );
 }
 
-/// bug2 regression: the path emitted to the agent (inlined into `[[AION_FILES]]`)
+/// bug2 regression: the path emitted to the agent (inlined into `[[BB_FILES]]`)
 /// must keep the folder's REAL on-disk casing, not the case-folded canonical.
 /// `canonical::canonicalize` ASCII-lowercases the path on macOS/Windows
 /// (`IGNORE_PATH_CASING`) for dedupe identity; before the fix that folded root

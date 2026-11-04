@@ -833,7 +833,7 @@ mod tests {
         let now = bb_common::now_ms();
         sqlx::query(
             "INSERT INTO conversations (id, user_id, name, type, created_at, updated_at) \
-             VALUES (?, 'system_default_user', 'legacy', 'aionrs', ?, ?)",
+             VALUES (?, 'system_default_user', 'legacy', 'bbrs', ?, ?)",
         )
         .bind(id)
         .bind(now)

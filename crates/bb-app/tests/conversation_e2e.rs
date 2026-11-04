@@ -65,7 +65,7 @@ async fn t1_2_create_supported_agent_types_and_reject_legacy_types() {
     let (mut app, services) = build_app().await;
     let (token, csrf) = setup_and_login(&mut app, &services, "admin", "StrongP@ss1").await;
 
-    let types = ["acp", "aionrs"];
+    let types = ["acp", "bbrs"];
     for agent_type in types {
         let body = json!({
             "type": agent_type,
@@ -310,7 +310,7 @@ async fn t1_4_create_missing_required_field() {
 
     // Missing extra
     let body = json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "m1" }
     });
     let req = json_with_token("POST", "/api/conversations", body, &token, &csrf);
@@ -726,9 +726,9 @@ async fn t4_4_update_model() {
     let (mut app, services) = build_app().await;
     let (token, csrf) = setup_and_login(&mut app, &services, "admin", "StrongP@ss1").await;
 
-    // aionrs — only type that allows top-level model updates
+    // bbrs — only type that allows top-level model updates
     let create = json!({
-        "type": "aionrs",
+        "type": "bbrs",
         "name": "Model Test",
         "model": { "provider_id": "p1", "model": "m1" },
         "extra": {}

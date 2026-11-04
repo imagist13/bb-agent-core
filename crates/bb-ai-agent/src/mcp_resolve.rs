@@ -4,7 +4,7 @@
 //! `SessionConfig.init.mcp_servers`.
 //!
 //! The legacy per-backend resolvers (`factory::acp::load_user_mcp_servers` →
-//! `Vec<agent_client_protocol::McpServer>`, `factory::aionrs::load_user_mcp_servers`
+//! `Vec<agent_client_protocol::McpServer>`, `factory::bbrs::load_user_mcp_servers`
 //! → `HashMap<String, McpServerConfig>`) emit SDK/engine-specific types. This
 //! module emits the NEUTRAL `bb_api_types::SessionMcpServer` so the app
 //! boundary (`bb-app`) can convert it once into the crate-local

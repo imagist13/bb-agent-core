@@ -1046,14 +1046,14 @@ async fn parse_agent_type(
     Ok(AgentType::Acp)
 }
 
-/// Only aionrs conversations carry meaningful model info in `conversations.model`;
+/// Only bbrs conversations carry meaningful model info in `conversations.model`;
 /// ACP and other agent types ignore this field and resolve the model via their own
 /// mechanisms (catalog defaults, CLI flags, etc.). Returning `None` lets the
 /// `CreateConversationRequest.model` stay `None` for those types, which is the
 /// correct semantic.
 ///
 fn resolve_model(job: &CronJob) -> Option<ProviderWithModel> {
-    if job.agent_type != "aionrs" {
+    if job.agent_type != "bbrs" {
         return None;
     }
     job.agent_config.as_ref()?.model.clone()
@@ -1629,8 +1629,8 @@ mod tests {
             AgentType::Acp
         );
         assert_eq!(
-            parse_agent_type(&registry, "user1", "aionrs").await.unwrap(),
-            AgentType::Aionrs
+            parse_agent_type(&registry, "user1", "bbrs").await.unwrap(),
+            AgentType::Bbrs
         );
     }
 
@@ -1674,7 +1674,7 @@ mod tests {
 
     #[test]
     fn resolve_model_returns_none_for_acp() {
-        // Model info only applies to aionrs; ACP ignores it.
+        // Model info only applies to bbrs; ACP ignores it.
         let job = sample_job();
         assert!(resolve_model(&job).is_none());
     }
@@ -1689,7 +1689,7 @@ mod tests {
     }
 
     #[test]
-    fn resolve_model_returns_none_for_non_aionrs_type() {
+    fn resolve_model_returns_none_for_non_bbrs_type() {
         let job = CronJob {
             agent_type: "claude".into(),
             ..sample_job()
@@ -1698,9 +1698,9 @@ mod tests {
     }
 
     #[test]
-    fn resolve_model_aionrs_with_full_config() {
+    fn resolve_model_bbrs_with_full_config() {
         let job = CronJob {
-            agent_type: "aionrs".into(),
+            agent_type: "bbrs".into(),
             agent_config: Some(CronAgentConfig {
                 name: "OpenAI".into(),
                 cli_path: None,
@@ -1719,15 +1719,15 @@ mod tests {
             }),
             ..sample_job()
         };
-        let model = resolve_model(&job).expect("aionrs + full config returns Some");
+        let model = resolve_model(&job).expect("bbrs + full config returns Some");
         assert_eq!(model.provider_id, "4056cdea");
         assert_eq!(model.model, "gpt-5");
     }
 
     #[test]
-    fn resolve_model_aionrs_uses_model_payload() {
+    fn resolve_model_bbrs_uses_model_payload() {
         let job = CronJob {
-            agent_type: "aionrs".into(),
+            agent_type: "bbrs".into(),
             agent_config: Some(CronAgentConfig {
                 name: "OpenAI".into(),
                 cli_path: None,
@@ -1746,17 +1746,17 @@ mod tests {
             }),
             ..sample_job()
         };
-        let model = resolve_model(&job).expect("aionrs model payload returns Some");
+        let model = resolve_model(&job).expect("bbrs model payload returns Some");
         assert_eq!(model.provider_id, "4056cdea");
         assert_eq!(model.model, "gpt-5");
     }
 
     #[test]
-    fn resolve_model_aionrs_without_config_returns_none() {
+    fn resolve_model_bbrs_without_config_returns_none() {
         // Defensive: `add_job` rejects this shape, but resolve_model must not
         // fabricate a provider_id from the agent_type like the old code did.
         let job = CronJob {
-            agent_type: "aionrs".into(),
+            agent_type: "bbrs".into(),
             agent_config: None,
             ..sample_job()
         };
@@ -1764,9 +1764,9 @@ mod tests {
     }
 
     #[test]
-    fn resolve_model_aionrs_without_model_returns_none() {
+    fn resolve_model_bbrs_without_model_returns_none() {
         let job = CronJob {
-            agent_type: "aionrs".into(),
+            agent_type: "bbrs".into(),
             agent_config: Some(CronAgentConfig {
                 name: "Bogus".into(),
                 cli_path: None,

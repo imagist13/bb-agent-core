@@ -411,7 +411,7 @@ impl StreamRelay {
                             // Backends manufacture empty thoughts from several INDEPENDENT
                             // places — claude's consolidated `thinking` block, the ACP
                             // `agent_thought_chunk` translate path, codex's `unwrap_or("")`
-                            // delta, aionrs `emit_thinking` — so guarding them one by one is
+                            // delta, bbrs `emit_thinking` — so guarding them one by one is
                             // whack-a-mole. They all converge here.
                             //
                             // This also delivers the live/reload parity that

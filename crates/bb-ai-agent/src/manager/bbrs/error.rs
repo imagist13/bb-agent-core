@@ -1,4 +1,4 @@
-use bbrs_agent::error::AgentError as AionrsAgentError;
+use bbrs_agent::error::AgentError as BbrsAgentError;
 use bbrs_providers::ProviderError;
 use bb_api_types::{
     AgentErrorCode, AgentErrorOwnership, AgentErrorResolution, AgentErrorResolutionKind, AgentErrorResolutionTarget,
@@ -6,11 +6,11 @@ use bb_api_types::{
 
 use crate::protocol::send_error::AgentSendError;
 
-pub(super) fn aionrs_engine_error_to_send_error(error: &AionrsAgentError) -> AgentSendError {
-    let detail = format!("Aionrs agent error: {error}");
+pub(super) fn bbrs_engine_error_to_send_error(error: &BbrsAgentError) -> AgentSendError {
+    let detail = format!("Bbrs agent error: {error}");
     match error {
-        AionrsAgentError::Provider(provider_error) => aionrs_provider_error_to_send_error(provider_error, detail),
-        AionrsAgentError::ToolCallMalformed { .. } => provider_send_error(
+        BbrsAgentError::Provider(provider_error) => bbrs_provider_error_to_send_error(provider_error, detail),
+        BbrsAgentError::ToolCallMalformed { .. } => provider_send_error(
             "The model provider repeatedly returned malformed tool calls",
             AgentErrorCode::UserLlmProviderInvalidRequest,
             detail,
@@ -18,8 +18,8 @@ pub(super) fn aionrs_engine_error_to_send_error(error: &AionrsAgentError) -> Age
             AgentErrorResolutionKind::ChangeModel,
             Some(AgentErrorResolutionTarget::ProviderSettings),
         ),
-        AionrsAgentError::ToolCallFailures { .. } => tool_call_failure_send_error(detail),
-        AionrsAgentError::ContextTooLong { .. } => provider_send_error(
+        BbrsAgentError::ToolCallFailures { .. } => tool_call_failure_send_error(detail),
+        BbrsAgentError::ContextTooLong { .. } => provider_send_error(
             "The request is too large for the configured model context window",
             AgentErrorCode::UserLlmProviderContextTooLarge,
             detail,
@@ -27,13 +27,13 @@ pub(super) fn aionrs_engine_error_to_send_error(error: &AionrsAgentError) -> Age
             AgentErrorResolutionKind::ReduceContext,
             None,
         ),
-        AionrsAgentError::ApiError(_) => unknown_upstream_send_error(detail),
-        AionrsAgentError::UserAborted => unknown_upstream_send_error(detail),
+        BbrsAgentError::ApiError(_) => unknown_upstream_send_error(detail),
+        BbrsAgentError::UserAborted => unknown_upstream_send_error(detail),
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct AionrsRuntimeErrorSummary {
+pub(super) struct BbrsRuntimeErrorSummary {
     pub(super) kind: &'static str,
     pub(super) provider_error_class: Option<&'static str>,
     pub(super) http_status: Option<u16>,
@@ -41,7 +41,7 @@ pub(super) struct AionrsRuntimeErrorSummary {
     pub(super) failure_limit: Option<usize>,
 }
 
-impl AionrsRuntimeErrorSummary {
+impl BbrsRuntimeErrorSummary {
     fn new(kind: &'static str, provider_error_class: Option<&'static str>) -> Self {
         Self {
             kind,
@@ -53,50 +53,50 @@ impl AionrsRuntimeErrorSummary {
     }
 }
 
-pub(super) fn aionrs_runtime_error_summary(error: &AionrsAgentError) -> AionrsRuntimeErrorSummary {
+pub(super) fn bbrs_runtime_error_summary(error: &BbrsAgentError) -> BbrsRuntimeErrorSummary {
     match error {
-        AionrsAgentError::Provider(ProviderError::Api { status, .. }) => AionrsRuntimeErrorSummary {
+        BbrsAgentError::Provider(ProviderError::Api { status, .. }) => BbrsRuntimeErrorSummary {
             http_status: Some(*status),
-            ..AionrsRuntimeErrorSummary::new("provider", Some("http_status"))
+            ..BbrsRuntimeErrorSummary::new("provider", Some("http_status"))
         },
-        AionrsAgentError::Provider(ProviderError::Connection(_) | ProviderError::Http(_)) => {
-            AionrsRuntimeErrorSummary::new("provider", Some("network"))
+        BbrsAgentError::Provider(ProviderError::Connection(_) | ProviderError::Http(_)) => {
+            BbrsRuntimeErrorSummary::new("provider", Some("network"))
         }
-        AionrsAgentError::Provider(ProviderError::RateLimited { .. }) => AionrsRuntimeErrorSummary {
+        BbrsAgentError::Provider(ProviderError::RateLimited { .. }) => BbrsRuntimeErrorSummary {
             http_status: Some(429),
-            ..AionrsRuntimeErrorSummary::new("provider", Some("rate_limited"))
+            ..BbrsRuntimeErrorSummary::new("provider", Some("rate_limited"))
         },
-        AionrsAgentError::Provider(ProviderError::PromptTooLong(_)) => {
-            AionrsRuntimeErrorSummary::new("provider", Some("context_too_large"))
+        BbrsAgentError::Provider(ProviderError::PromptTooLong(_)) => {
+            BbrsRuntimeErrorSummary::new("provider", Some("context_too_large"))
         }
-        AionrsAgentError::Provider(ProviderError::Parse(_)) => {
-            AionrsRuntimeErrorSummary::new("provider", Some("parse"))
+        BbrsAgentError::Provider(ProviderError::Parse(_)) => {
+            BbrsRuntimeErrorSummary::new("provider", Some("parse"))
         }
-        AionrsAgentError::ToolCallFailures { count, limit } => AionrsRuntimeErrorSummary {
+        BbrsAgentError::ToolCallFailures { count, limit } => BbrsRuntimeErrorSummary {
             kind: "tool_call_failures",
             provider_error_class: None,
             http_status: None,
             failure_count: Some(*count),
             failure_limit: Some(*limit),
         },
-        AionrsAgentError::ToolCallMalformed { count, limit } => AionrsRuntimeErrorSummary {
+        BbrsAgentError::ToolCallMalformed { count, limit } => BbrsRuntimeErrorSummary {
             kind: "tool_call_malformed",
             provider_error_class: None,
             http_status: None,
             failure_count: Some(*count),
             failure_limit: Some(*limit),
         },
-        AionrsAgentError::ContextTooLong { .. } => {
-            AionrsRuntimeErrorSummary::new("context_too_large", Some("context_too_large"))
+        BbrsAgentError::ContextTooLong { .. } => {
+            BbrsRuntimeErrorSummary::new("context_too_large", Some("context_too_large"))
         }
-        AionrsAgentError::ApiError(_) => AionrsRuntimeErrorSummary::new("api_error", None),
-        AionrsAgentError::UserAborted => AionrsRuntimeErrorSummary::new("user_aborted", None),
+        BbrsAgentError::ApiError(_) => BbrsRuntimeErrorSummary::new("api_error", None),
+        BbrsAgentError::UserAborted => BbrsRuntimeErrorSummary::new("user_aborted", None),
     }
 }
 
-fn aionrs_provider_error_to_send_error(error: &ProviderError, detail: String) -> AgentSendError {
+fn bbrs_provider_error_to_send_error(error: &ProviderError, detail: String) -> AgentSendError {
     match error {
-        ProviderError::Api { status, .. } => aionrs_provider_status_to_send_error(*status, detail),
+        ProviderError::Api { status, .. } => bbrs_provider_status_to_send_error(*status, detail),
         ProviderError::RateLimited { body, .. } => provider_send_error(
             "The model provider rate limited the request",
             AgentErrorCode::UserLlmProviderRateLimited,
@@ -132,7 +132,7 @@ fn aionrs_provider_error_to_send_error(error: &ProviderError, detail: String) ->
     }
 }
 
-fn aionrs_provider_status_to_send_error(status: u16, detail: String) -> AgentSendError {
+fn bbrs_provider_status_to_send_error(status: u16, detail: String) -> AgentSendError {
     match status {
         400 => provider_send_error(
             "The model provider rejected the request",

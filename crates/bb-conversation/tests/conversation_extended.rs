@@ -654,15 +654,15 @@ async fn t9_6_search_result_includes_conversation_model() {
     let (svc, repo, _b) = setup().await;
     let workspace = ensure_test_workspace_path();
 
-    // Search surfaces conversation.model only for aionrs (the only type that
-    // carries a top-level model under the aionrs-only rule).
-    let aionrs_req: CreateConversationRequest = serde_json::from_value(json!({
-        "type": "aionrs",
+    // Search surfaces conversation.model only for bbrs (the only type that
+    // carries a top-level model under the bbrs-only rule).
+    let bbrs_req: CreateConversationRequest = serde_json::from_value(json!({
+        "type": "bbrs",
         "model": { "provider_id": "p1", "model": "claude-sonnet-4-20250514" },
         "extra": { "workspace": workspace }
     }))
     .unwrap();
-    let conv = svc.create(USER_ID, aionrs_req).await.unwrap();
+    let conv = svc.create(USER_ID, bbrs_req).await.unwrap();
 
     repo.insert_message(USER_ID, &make_message(&conv.id, "model test keyword", 0))
         .await
@@ -1155,25 +1155,25 @@ async fn fork_resolves_stream_msg_id_when_row_id_unknown() {
     );
 }
 
-// ── Conversation fork: builtin aionrs agent (no acp_session row) ────
+// ── Conversation fork: builtin bbrs agent (no acp_session row) ────
 
-fn aionrs_create_req() -> CreateConversationRequest {
-    let workspace = ensure_named_workspace_path("bb-fork-test-aionrs");
+fn bbrs_create_req() -> CreateConversationRequest {
+    let workspace = ensure_named_workspace_path("bb-fork-test-bbrs");
     serde_json::from_value(json!({
-        "type": "aionrs",
-        "extra": { "workspace": workspace, "backend": "aionrs" }
+        "type": "bbrs",
+        "extra": { "workspace": workspace, "backend": "bbrs" }
     }))
     .unwrap()
 }
 
 #[tokio::test]
-async fn fork_head_aionrs_uses_conversation_id_anchor_without_acp_row() {
+async fn fork_head_bbrs_uses_conversation_id_anchor_without_acp_row() {
     let (svc, repo, acp_repo) = setup_fork().await;
-    let parent = svc.create(USER_ID, aionrs_create_req()).await.unwrap();
-    // aionrs conversations own no acp_session row (create() only makes one
+    let parent = svc.create(USER_ID, bbrs_create_req()).await.unwrap();
+    // bbrs conversations own no acp_session row (create() only makes one
     // for ACP/antigravity) — the whole point of this path. The agent
     // identity resolves through the builtin binding ladder (agent_type
-    // "aionrs" -> seed row), no assistant snapshot required.
+    // "bbrs" -> seed row), no assistant snapshot required.
     assert!(acp_repo.get_for_user(USER_ID, &parent.id).await.unwrap().is_none());
     let m1 = make_message(&parent.id, "hello", 0);
     let m2 = make_message(&parent.id, "world", 10);
@@ -1185,16 +1185,16 @@ async fn fork_head_aionrs_uses_conversation_id_anchor_without_acp_row() {
     assert_eq!(
         fork.fork_capability,
         Some(bb_api_types::ForkCapabilityView { at_turn: true }),
-        "aionrs declares an at-turn fork capability (migration 038)"
+        "bbrs declares an at-turn fork capability (migration 038)"
     );
     let spec = fork.extra.get("fork").expect("fork lineage in extra");
     assert_eq!(spec["parent_conversation_id"], parent.id);
     assert_eq!(spec["parent_message_id"], m2.id);
     assert_eq!(
         spec["parent_session_id"], parent.id,
-        "aionrs sessions are keyed by conversation id, so the parent conversation id is the session anchor"
+        "bbrs sessions are keyed by conversation id, so the parent conversation id is the session anchor"
     );
-    assert!(spec.get("last_turn_id").is_none(), "aionrs forks only at HEAD");
+    assert!(spec.get("last_turn_id").is_none(), "bbrs forks only at HEAD");
 
     // Copied history.
     let page = repo
@@ -1210,14 +1210,14 @@ async fn fork_head_aionrs_uses_conversation_id_anchor_without_acp_row() {
         .unwrap();
     assert_eq!(page.items.len(), 2);
 
-    // The fork, like every aionrs conversation, owns no acp_session row.
+    // The fork, like every bbrs conversation, owns no acp_session row.
     assert!(acp_repo.get_for_user(USER_ID, &fork.id).await.unwrap().is_none());
 }
 
 #[tokio::test]
-async fn fork_mid_history_without_anchor_is_refused_for_aionrs() {
+async fn fork_mid_history_without_anchor_is_refused_for_bbrs() {
     let (svc, repo, _acp_repo) = setup_fork().await;
-    let parent = svc.create(USER_ID, aionrs_create_req()).await.unwrap();
+    let parent = svc.create(USER_ID, bbrs_create_req()).await.unwrap();
     // Rows without backend_turn_id: written before turn stamping existed.
     let m1 = make_message(&parent.id, "one", 0);
     let m2 = make_message(&parent.id, "two", 10);
@@ -1227,15 +1227,15 @@ async fn fork_mid_history_without_anchor_is_refused_for_aionrs() {
     let err = svc.fork(USER_ID, &parent.id, fork_req(&m1.id)).await.unwrap_err();
     assert!(
         matches!(&err, ConversationError::Unprocessable { reason } if reason.starts_with("FORK_POINT_UNSUPPORTED")),
-        "unanchored aionrs mid-history fork must be refused, not degraded to HEAD, got {err:?}"
+        "unanchored bbrs mid-history fork must be refused, not degraded to HEAD, got {err:?}"
     );
 }
 
 #[tokio::test]
-async fn fork_mid_history_resolves_aionrs_turn_anchor() {
+async fn fork_mid_history_resolves_bbrs_turn_anchor() {
     let (svc, repo, _acp_repo) = setup_fork().await;
-    let parent = svc.create(USER_ID, aionrs_create_req()).await.unwrap();
-    // Rows stamped by the aionrs turn wiring (manager emits BackendTurnBound
+    let parent = svc.create(USER_ID, bbrs_create_req()).await.unwrap();
+    // Rows stamped by the bbrs turn wiring (manager emits BackendTurnBound
     // with the conversation-layer turn id).
     let mut m1 = make_message(&parent.id, "one", 0);
     m1.backend_turn_id = Some("turn_aion1".into());
@@ -1247,20 +1247,20 @@ async fn fork_mid_history_resolves_aionrs_turn_anchor() {
     let spec = fork.extra.get("fork").expect("fork lineage in extra");
     assert_eq!(
         spec["last_turn_id"], "turn_aion1",
-        "mid-history fork snapshots the resolved aionrs turn anchor"
+        "mid-history fork snapshots the resolved bbrs turn anchor"
     );
     assert_eq!(spec["parent_session_id"], parent.id);
 }
 
 #[tokio::test]
-async fn get_projects_fork_capability_for_aionrs_on_detail_path() {
+async fn get_projects_fork_capability_for_bbrs_on_detail_path() {
     let (svc, _repo, _acp_repo) = setup_fork().await;
-    let conv = svc.create(USER_ID, aionrs_create_req()).await.unwrap();
+    let conv = svc.create(USER_ID, bbrs_create_req()).await.unwrap();
 
     let detail = svc.get(USER_ID, &conv.id).await.unwrap();
     assert_eq!(
         detail.fork_capability,
         Some(bb_api_types::ForkCapabilityView { at_turn: true }),
-        "detail path projects the aionrs fork capability via the builtin binding ladder"
+        "detail path projects the bbrs fork capability via the builtin binding ladder"
     );
 }

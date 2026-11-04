@@ -24,14 +24,14 @@ fn acp_backend_from_build_options(options: &BuildTaskOptions) -> Option<&str> {
     match &options.context.kind {
         AgentSessionKind::Acp(ctx) => ctx.config.backend.as_deref(),
         AgentSessionKind::Antigravity(ctx) => ctx.config.backend.as_deref(),
-        AgentSessionKind::Aionrs(_) => None,
+        AgentSessionKind::Bbrs(_) => None,
     }
 }
 
 pub(crate) struct TurnStartInput {
     pub user_id: String,
     pub conversation: ConversationRow,
-    /// User message content, already resolved to the inlined `[[AION_FILES]]`
+    /// User message content, already resolved to the inlined `[[BB_FILES]]`
     /// form (HTTP path resolves `ChatFileRef`s; internal agent turns pass a
     /// pre-formed string).
     pub content: String,
@@ -671,7 +671,7 @@ fn availability_agent_id(options: &BuildTaskOptions) -> Option<String> {
             .as_deref()
             .filter(|value| !value.is_empty())
             .map(str::to_owned),
-        AgentSessionKind::Aionrs(_) => None,
+        AgentSessionKind::Bbrs(_) => None,
     }
 }
 
@@ -790,7 +790,7 @@ async fn apply_required_runtime_mode(
     if let Some(app) = agent.apply_required_full_auto_mode().await? {
         return Ok(app);
     }
-    // Retained legacy path for non-ACP variants (claude/codex Session, aionrs):
+    // Retained legacy path for non-ACP variants (claude/codex Session, bbrs):
     // codex ELECTRON-3Q0 catalog alignment + native pass-through.
     let effective = resolve_required_runtime_mode(agent, backend, mode).await;
     agent.set_config_option("mode", &effective).await?;

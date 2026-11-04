@@ -25,7 +25,7 @@ use crate::runtime_status::conversation_runtime_reporter;
 /// Where a conversation that arrived on the ACP factory actually has to run.
 ///
 /// Conversations reach this factory by their *family*, not by how their agent
-/// talks: the frontend renders every non-aionrs agent through the ACP chat
+/// talks: the frontend renders every non-bbrs agent through the ACP chat
 /// surface, so the backend label is the only thing that says which runtime a
 /// row really needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,7 +148,7 @@ pub(super) async fn build(
                 // this early-return bypasses).
                 acp_session_repo: Some(deps.acp_agent_service.repo()),
                 // DEV (`--dump-prompts`): resolve the dump dir once (mirrors the
-                // aionrs factory's `prompt_dump_dir`). `None` when off.
+                // bbrs factory's `prompt_dump_dir`). `None` when off.
                 prompt_dump_dir: crate::dev_prompt_dump::dump_dir_for_data_dir(&deps.data_dir, deps.dump_prompts),
                 // claude/codex gate permissions through their own CLI flags, not
                 // through an installed hook file.
@@ -309,7 +309,7 @@ pub(super) async fn build(
 
     // Open the ACP session eagerly so runtime preparation returns only after
     // session/new (or claude-meta-resume / session/load) and the first
-    // reconcile pass have completed. Matches aionrs factory behaviour:
+    // reconcile pass have completed. Matches bbrs factory behaviour:
     // the caller sees "warmed up" == "ready for PUT /mode | /model".
     arc.warmup_session().await?;
 
@@ -1279,7 +1279,7 @@ mod tests {
     }
 
     /// Antigravity arrives on the ACP factory because the renderer puts every
-    /// non-aionrs agent on the ACP chat surface — but agy does not speak ACP.
+    /// non-bbrs agent on the ACP chat surface — but agy does not speak ACP.
     /// Routing it to the manager makes the initialize handshake time out and the
     /// user sees "The selected Agent failed to start", with a fully working agy
     /// installed. Verified end-to-end from the BBUI UI.

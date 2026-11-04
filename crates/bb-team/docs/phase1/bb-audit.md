@@ -4,7 +4,7 @@
 >
 > **范围约束**：
 > - 只关注后端需要实现的能力，不关注前端渲染（例如 React 页面、SWR 缓存、ipcBridge 事件消费）。
-> - 只考虑 ACP agent type（范围内：claude / codex / aionrs / 其他 ACP MCP stdio-capable backend；Gemini 非 ACP 但也出现在 team-capable 白名单里，本文档按原样记录不剔除）。
+> - 只考虑 ACP agent type（范围内：claude / codex / bbrs / 其他 ACP MCP stdio-capable backend；Gemini 非 ACP 但也出现在 team-capable 白名单里，本文档按原样记录不剔除）。
 > - 禁止推测。源码未覆盖到的字段在表格中标 "未在源码找到"。
 >
 > **相关文档**：
@@ -208,9 +208,9 @@ deleteTeam(id)
 | Team Guide MCP 生命周期 | App 启动时 `initTeamGuideService(teamSessionService)` 新建 `TeamGuideMcpServer` 并 `start()`（TCP listen 随机端口、auth token=`crypto.randomUUID()`）；`getTeamGuideStdioConfig()` 暴露给 ACP agent；app quit `stopTeamGuideService()` | `teamGuideSingleton.ts:24-45`, `TeamGuideMcpServer.ts:45-77`, `initBridge.ts:40-43` |
 | Team Guide 工具集 | 2 个：`aion_create_team`、`aion_list_models`（共享 `handleListModels`） | `TeamGuideMcpServer.ts:155-163` |
 | Team Guide 注入时机 | ACP agent `loadBuiltinSessionMcpServers()` 里：**不在 team 里** 且 `shouldInjectTeamGuideMcp(backend)` 通过时，取 `getTeamGuideStdioConfig()`，追加 env `AION_MCP_BACKEND` + `AION_MCP_CONVERSATION_ID` 然后 `buildTeamMcpServer` 包装注入 | `acp/index.ts:1623-1640` |
-| Gemini / Aionrs 路径 | Gemini 有独立 `GeminiAgentManager.getMcpServers`；Aionrs 有 `AionrsManager` 额外字段 `awaitReady:true` + `notifyMcpReady(slotId)` | `GeminiAgentManager.ts:341-391`, `AionrsManager.ts:149-201` |
-| Team Guide 能力判断 | `shouldInjectTeamGuideMcp(backend)` → `isTeamCapableBackend(backend, cachedInitResults)`：硬编码白名单 `{gemini, claude, codex, aionrs}`，其他 backend 靠 `cachedInitResults.capabilities.mcpCapabilities.stdio===true` | `teamGuideCapability.ts:18-21`, `teamTypes.ts:16-30` |
-| Team Guide Prompt 注入 | ACP / Gemini / Aionrs 的 `AgentManager` 在构建 system instructions 时检查 `!isInTeam && shouldInjectTeamGuideMcp(backend)` → `getTeamGuidePrompt({ backend, leaderLabel })` 拼到 `instructions` 数组 | `AcpAgentManager.ts:1024-1052`, `GeminiAgentManager.ts:248-254`, `task/agentUtils.ts:61/165/219` |
+| Gemini / Bbrs 路径 | Gemini 有独立 `GeminiAgentManager.getMcpServers`；Bbrs 有 `BbrsManager` 额外字段 `awaitReady:true` + `notifyMcpReady(slotId)` | `GeminiAgentManager.ts:341-391`, `BbrsManager.ts:149-201` |
+| Team Guide 能力判断 | `shouldInjectTeamGuideMcp(backend)` → `isTeamCapableBackend(backend, cachedInitResults)`：硬编码白名单 `{gemini, claude, codex, bbrs}`，其他 backend 靠 `cachedInitResults.capabilities.mcpCapabilities.stdio===true` | `teamGuideCapability.ts:18-21`, `teamTypes.ts:16-30` |
+| Team Guide Prompt 注入 | ACP / Gemini / Bbrs 的 `AgentManager` 在构建 system instructions 时检查 `!isInTeam && shouldInjectTeamGuideMcp(backend)` → `getTeamGuidePrompt({ backend, leaderLabel })` 拼到 `instructions` 数组 | `AcpAgentManager.ts:1024-1052`, `GeminiAgentManager.ts:248-254`, `task/agentUtils.ts:61/165/219` |
 | Team Guide Prompt 参数 | `backend`、`leaderLabel`（preset assistant 显示名，由 `resolveLeaderAssistantLabel(presetAssistantId)` 解析，从 `assistants` 配置或 `ASSISTANT_PRESETS` 取按 locale 本地化后的名字） | `teamGuidePrompt.ts:26-50`, `teamGuideAssistant.ts:25-48` |
 | Team 内部 MCP 启动 | `TeamSession` 构造时 new `TeamMcpServer({ teamId, getAgents, mailbox, taskManager, spawnAgent, renameAgent, removeAgent, wakeAgent })`；`startMcpServer` 调 `start()` 起 TCP server 并返回 `StdioMcpConfig`；每次 `getStdioConfig(slotId)` 返回带 `TEAM_AGENT_SLOT_ID` env 的 config | `TeamSession.ts:45-92`, `TeamMcpServer.ts:56-118` |
 | `StdioMcpConfig` 形状 | `{ name: 'bb-team-<teamId>', command: 'node', args: [scriptPath], env: [{name:'TEAM_MCP_PORT',value},{name:'TEAM_MCP_TOKEN',value},{name:'TEAM_AGENT_SLOT_ID',value}] }` | `TeamMcpServer.ts:44-49, 101-118` |
@@ -479,7 +479,7 @@ Task 依赖是双向链（`blockedBy` + `blocks`）。
 - `TEAM_SPAWN_AGENT_DESCRIPTION` 常量 — `team_spawn_agent` 工具描述
 - 10 个 team_* 工具的描述原文（见 team-prompts.md §5.2）
 - `resolveLeaderAssistantLabel(presetAssistantId)` — 按 locale 解析 preset 显示名
-- `shouldInjectTeamGuideMcp(backend)` — 复用 `isTeamCapableBackend` 白名单 `{gemini, claude, codex, aionrs}` + `cachedInitResults.capabilities.mcpCapabilities.stdio`
+- `shouldInjectTeamGuideMcp(backend)` — 复用 `isTeamCapableBackend` 白名单 `{gemini, claude, codex, bbrs}` + `cachedInitResults.capabilities.mcpCapabilities.stdio`
 - `formatMessages(messages, agents)` — mailbox messages 格式化
 
 ### 7.5 数据层必须实现

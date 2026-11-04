@@ -760,14 +760,14 @@ impl TeamAgentProvisioner {
             session_mode,
             mcp_selection,
         );
-        let provider_id = if agent_type == AgentType::Aionrs {
+        let provider_id = if agent_type == AgentType::Bbrs {
             self.resolve_provider_for_model(user_id, model)
                 .await
                 .unwrap_or_else(|| backend.to_owned())
         } else {
             backend.to_owned()
         };
-        let (top_level_model, extra) = if agent_type == AgentType::Aionrs {
+        let (top_level_model, extra) = if agent_type == AgentType::Bbrs {
             (
                 Some(ProviderWithModel {
                     provider_id,
@@ -879,7 +879,7 @@ impl TeamAgentProvisioner {
             "backend": backend,
             "session_mode": session_mode,
         });
-        if agent_type != AgentType::Aionrs {
+        if agent_type != AgentType::Bbrs {
             extra["current_model_id"] = serde_json::Value::String(model.to_owned());
         }
         if let Some(assistant_id) = assistant_id {
@@ -1336,7 +1336,7 @@ mod tests {
             _agent_id: Option<&str>,
         ) -> Result<bb_common::ResolvedBackendCapabilities, TeamError> {
             let direct = matches!(backend, "claude" | "codex" | "antigravity");
-            let internal = backend == "aionrs";
+            let internal = backend == "bbrs";
             Ok(bb_common::ResolvedBackendCapabilities {
                 mcp: bb_common::McpTransportCapabilities {
                     stdio: direct || internal,
@@ -1470,10 +1470,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn team_tool_transport_prefers_mcp_for_builtin_aionrs_backend() {
+    async fn team_tool_transport_prefers_mcp_for_builtin_bbrs_backend() {
         let provisioner = test_provisioner(Arc::new(Mutex::new(Vec::new())));
         let mut agent = test_agent();
-        agent.backend = "aionrs".into();
+        agent.backend = "bbrs".into();
 
         let transport = provisioner.team_tool_transport("user-test", &agent).await.unwrap();
 
@@ -1541,7 +1541,7 @@ mod tests {
             release_kill: release_kill_rx,
         });
         let mut agent = test_agent();
-        agent.backend = "aionrs".into();
+        agent.backend = "bbrs".into();
 
         let attach = tokio::spawn(async move {
             provisioner
@@ -1581,7 +1581,7 @@ mod tests {
         let patches = Arc::new(Mutex::new(Vec::new()));
         let task_manager: Arc<dyn IWorkerTaskManager> = Arc::new(NoopKillTaskManager);
         let mut agent = test_agent();
-        agent.backend = "aionrs".into();
+        agent.backend = "bbrs".into();
 
         let snapshot = test_mcp_snapshot();
         let provisioner =
@@ -1676,7 +1676,7 @@ mod tests {
         let inputs = vec![TeamAgentInput {
             name: "Lead".into(),
             role: "lead".into(),
-            backend: Some("aionrs".into()),
+            backend: Some("bbrs".into()),
             model: "test-model".into(),
             assistant_id: Some("assistant-1".into()),
             conversation_id: None,
@@ -1727,7 +1727,7 @@ mod tests {
             release_kill: release_kill_rx,
         });
         let mut agent = test_agent();
-        agent.backend = "aionrs".into();
+        agent.backend = "bbrs".into();
 
         let error = provisioner
             .attach_agent_process("user-1", &agent, test_mcp_config(), &task_manager, true)

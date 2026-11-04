@@ -86,7 +86,7 @@ impl AgentService {
             };
             // Frontend rows resolve a logo from the conversation's runtime key,
             // which is the vendor `backend` for ACP agents but the `agent_type`
-            // for backends without a vendor label (e.g. aionrs, where `backend`
+            // for backends without a vendor label (e.g. bbrs, where `backend`
             // is NULL). Key on `backend` when present, otherwise the agent_type.
             let key = agent
                 .backend
@@ -138,7 +138,7 @@ impl AgentService {
             .as_ref()
             .is_some_and(|entries| entries.iter().any(|entry| !entry.name.trim().is_empty()));
 
-        if (command_override.is_some() || has_env_override) && is_internal_aion_cli_row(&row) {
+        if (command_override.is_some() || has_env_override) && is_internal_bbrs_row(&row) {
             return Err(AgentError::bad_request("Internal bbdev does not support overrides"));
         }
 
@@ -188,7 +188,7 @@ impl AgentService {
             .unwrap_or_default();
 
         Ok(bb_api_types::AgentOverridesResponse {
-            command_override: if is_internal_aion_cli_row(&row) {
+            command_override: if is_internal_bbrs_row(&row) {
                 None
             } else {
                 row.command_override
@@ -217,6 +217,7 @@ fn is_bridge_launched_row(row: &bb_db::AgentMetadataRow) -> bool {
     }
 }
 
-fn is_internal_aion_cli_row(row: &bb_db::AgentMetadataRow) -> bool {
-    row.agent_type.eq_ignore_ascii_case("aionrs") && row.agent_source.eq_ignore_ascii_case("internal")
+fn is_internal_bbrs_row(row: &bb_db::AgentMetadataRow) -> bool {
+    row.agent_type.eq_ignore_ascii_case(bb_common::constants::BBRS_RUNTIME_BACKEND)
+        && row.agent_source.eq_ignore_ascii_case("internal")
 }

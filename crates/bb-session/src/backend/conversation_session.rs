@@ -565,7 +565,7 @@ impl ConversationSession {
     }
     /// Whether the backend accepts file attachments (`ResourceLink`): claude (Read
     /// tool path-ref) + ACP (native resource_link) + codex (`UserInput::Mention`
-    /// @file by path) = true; aionrs = false. The UI gates the file-picker on this
+    /// @file by path) = true; bbrs = false. The UI gates the file-picker on this
     /// (additive parity with accepts_images).
     pub fn accepts_files(&self) -> bool {
         self.backend.capabilities().prompt_blocks.resource

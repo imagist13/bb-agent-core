@@ -86,7 +86,7 @@ fn test_agent_row(id: &str, backend: Option<&str>, agent_type: AgentType, name: 
         backend: backend.map(str::to_owned),
         agent_type,
         agent_source: match agent_type {
-            AgentType::Aionrs => AgentSource::Internal,
+            AgentType::Bbrs => AgentSource::Internal,
             _ => AgentSource::Builtin,
         },
         agent_source_info: AgentSourceInfo::default(),
@@ -291,7 +291,7 @@ async fn fixture() -> Fixture {
         Arc::new(SqliteAssistantOverrideRepository::new(pool.clone()));
     let provider_repo: Arc<dyn IProviderRepository> = Arc::new(SqliteProviderRepository::new(pool.clone()));
     // Seed an OpenAI-compatible provider so create / import calls without
-    // an explicit `agent_id` resolve to `"aionrs"` instead of
+    // an explicit `agent_id` resolve to `"bbrs"` instead of
     // erroring out — mirroring a configured production setup.
     provider_repo
         .create(bb_db::CreateProviderParams {
@@ -329,7 +329,7 @@ async fn fixture() -> Fixture {
                 rows: vec![
                     test_agent_row("8e1acf31", Some("codex"), AgentType::Acp, "Codex CLI"),
                     test_agent_row("cc126dd5", Some("gemini"), AgentType::Acp, "Gemini CLI"),
-                    test_agent_row("632f31d2", None, AgentType::Aionrs, "Aion CLI"),
+                    test_agent_row("632f31d2", None, AgentType::Bbrs, "bbdev"),
                 ],
             })),
         },

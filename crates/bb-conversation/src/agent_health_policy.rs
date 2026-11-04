@@ -93,7 +93,7 @@ mod tests {
     fn non_acp_terminal_error_keeps_task() {
         let outcome = error_outcome(Some(AgentErrorCode::UnknownUpstreamError));
         assert_eq!(
-            AgentHealthPolicy::decide(AgentType::Aionrs, &outcome, RuntimeLifecycleState::Active),
+            AgentHealthPolicy::decide(AgentType::Bbrs, &outcome, RuntimeLifecycleState::Active),
             AgentHealthAction::Keep
         );
     }

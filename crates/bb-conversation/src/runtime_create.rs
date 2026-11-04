@@ -46,7 +46,7 @@ pub enum ConversationCreateError {
     /// `model_id` is `None` when the assistant resolves to no model at all
     /// (auto mode with no preference yet), `Some` when a model id exists but
     /// no provider of this user lists it.
-    #[error("assistant {assistant_id} has no usable aionrs model{}", model_id.as_deref().map(|m| format!(": `{m}` is not offered by any enabled provider")).unwrap_or_default())]
+    #[error("assistant {assistant_id} has no usable bbrs model{}", model_id.as_deref().map(|m| format!(": `{m}` is not offered by any enabled provider")).unwrap_or_default())]
     AssistantModelUnresolved {
         assistant_id: String,
         model_id: Option<String>,
@@ -112,7 +112,7 @@ impl Inheritance {
     }
 }
 
-/// Where the aionrs `model` came from. Logged verbatim.
+/// Where the bbrs `model` came from. Logged verbatim.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ModelResolution {
     Inherited,
@@ -301,14 +301,14 @@ impl ConversationService {
     /// "Omitted" branch: same assistant definition (via the caller's snapshot)
     /// or, for snapshot-less rows, the caller's `type` plus the legacy
     /// `extra.{backend, agent_id, agent_source}` triple that `create` still
-    /// accepts. aionrs copies `row.model` as-is.
+    /// accepts. bbrs copies `row.model` as-is.
     async fn inherit_plan(
         &self,
         user_id: &str,
         caller: &ConversationRow,
     ) -> Result<CreatePlan, ConversationCreateError> {
         let caller_type: AgentType = string_to_enum(&caller.r#type).map_err(ConversationCreateError::transport)?;
-        let (model, model_resolution) = if caller_type == AgentType::Aionrs {
+        let (model, model_resolution) = if caller_type == AgentType::Bbrs {
             let model = provider_model_from_conversation_row(caller);
             (
                 Some(model).filter(|m| !m.provider_id.is_empty()),
@@ -366,7 +366,7 @@ impl ConversationService {
         })
     }
 
-    /// "Explicit" branch: the definition must exist and be enabled; aionrs
+    /// "Explicit" branch: the definition must exist and be enabled; bbrs
     /// assistants additionally need their default model matched to one of the
     /// user's providers — NO fallback to the caller's model, which may belong
     /// to a provider the chosen assistant was never meant to use.
@@ -414,7 +414,7 @@ impl ConversationService {
                 id: assistant_id.to_owned(),
             })?;
 
-        let (model, model_resolution) = if snapshot.agent_type == AgentType::Aionrs {
+        let (model, model_resolution) = if snapshot.agent_type == AgentType::Bbrs {
             let model_id = snapshot.resolved_defaults.model.clone().ok_or_else(|| {
                 ConversationCreateError::AssistantModelUnresolved {
                     assistant_id: assistant_id.to_owned(),
@@ -427,7 +427,7 @@ impl ConversationService {
                 .ok_or_else(|| {
                     warn!(
                         assistant_id,
-                        "aionrs assistant default model is not offered by any enabled provider"
+                        "bbrs assistant default model is not offered by any enabled provider"
                     );
                     ConversationCreateError::AssistantModelUnresolved {
                         assistant_id: assistant_id.to_owned(),

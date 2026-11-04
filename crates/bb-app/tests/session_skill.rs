@@ -59,9 +59,9 @@ fn the_skill_carries_a_copyable_send_and_reply_example() {
 #[test]
 fn the_skill_teaches_how_to_read_both_marker_blocks() {
     let body = skill_body();
-    assert!(body.contains("[[AION_SESSIONS]]"), "sender-side block: {body}");
+    assert!(body.contains("[[BB_SESSIONS]]"), "sender-side block: {body}");
     assert!(
-        body.contains("[[AION_SESSION_MESSAGE]]"),
+        body.contains("[[BB_SESSION_MESSAGE]]"),
         "recipient-side block: {body}"
     );
 }
@@ -101,8 +101,8 @@ fn the_skill_states_the_non_negotiable_rules() {
 fn the_skill_points_at_capabilities_only_as_a_fallback() {
     let body = skill_body();
     // Anchor on the runnable, copyable commands (start-of-line inside a ```bash
-    // fence), not on bare substrings. The quoted `[[AION_SESSIONS]]` /
-    // `[[AION_SESSION_MESSAGE]]` example blocks now mention `session capabilities`
+    // fence), not on bare substrings. The quoted `[[BB_SESSIONS]]` /
+    // `[[BB_SESSION_MESSAGE]]` example blocks now mention `session capabilities`
     // inline as a CONDITIONAL fallback ("if it is unavailable, run ..."), which is
     // exactly the framing this guard is named for — a hint, not a command to copy.
     // §8.5 only cares that the copyable SEND command precedes the copyable

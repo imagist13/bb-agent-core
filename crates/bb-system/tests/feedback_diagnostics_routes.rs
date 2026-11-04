@@ -80,7 +80,7 @@ async fn insert_fixture(db: &bb_db::Database) {
     .bind("conv-route")
     .bind("system_default_user")
     .bind("Route-selected conversation")
-    .bind("aionrs")
+    .bind("bbrs")
     .bind(json!({"agentId":"opencode"}).to_string())
     .bind(json!({"providerId":"prov-route","modelId":"sakana/fugu-ultra"}).to_string())
     .bind("running")

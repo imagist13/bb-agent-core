@@ -618,7 +618,7 @@ impl AgentRegistry {
     /// probe rules.
     ///
     /// Reasons are only attached to rows whose `available` flag is
-    /// `false`. Internal rows (e.g. the aionrs row) intentionally
+    /// `false`. Internal rows (e.g. the bbrs row) intentionally
     /// have an empty `command`, so the underlying probe always
     /// reports `NoCommand` for them — surfacing that as a "reason"
     /// when `available = true` would just confuse the caller, so we
@@ -866,8 +866,8 @@ fn decode_row(
     // the runtime spawn (factory) and the probe (availability) observe the
     // same merged command/env without either needing extra plumbing.
     let command_override = meta_command_override(&command_override_raw);
-    let is_internal_aion_cli = is_internal_aion_cli(&meta);
-    if is_internal_aion_cli && command_override.is_some() {
+    let is_internal_bbrs = is_internal_bbrs(&meta);
+    if is_internal_bbrs && command_override.is_some() {
         warn!(
             id = %meta.id,
             name = %meta.name,
@@ -875,7 +875,7 @@ fn decode_row(
         );
     }
     let env_override = parse_env_override(&env_override_raw);
-    if is_internal_aion_cli && env_override.as_ref().is_some_and(|entries| !entries.is_empty()) {
+    if is_internal_bbrs && env_override.as_ref().is_some_and(|entries| !entries.is_empty()) {
         warn!(
             id = %meta.id,
             name = %meta.name,
@@ -883,19 +883,19 @@ fn decode_row(
         );
     }
 
-    meta.has_command_override = command_override.is_some() && !is_internal_aion_cli;
+    meta.has_command_override = command_override.is_some() && !is_internal_bbrs;
     meta.env_override_key_count = env_override
         .as_ref()
-        .filter(|_| !is_internal_aion_cli)
+        .filter(|_| !is_internal_bbrs)
         .map(|v| v.iter().filter(|e| !is_blocked_override_env_key(&e.name)).count())
         .unwrap_or(0);
 
-    if is_internal_aion_cli {
+    if is_internal_bbrs {
         meta.command = None;
     } else if let Some(path) = command_override {
         meta.command = Some(path);
     }
-    if !is_internal_aion_cli && let Some(extra) = env_override {
+    if !is_internal_bbrs && let Some(extra) = env_override {
         for entry in extra {
             if is_blocked_override_env_key(&entry.name) {
                 tracing::warn!(key = %entry.name, "env override: blocked key skipped");
@@ -912,8 +912,8 @@ fn decode_row(
     Some((meta, reason))
 }
 
-fn is_internal_aion_cli(meta: &AgentMetadata) -> bool {
-    meta.agent_type == AgentType::Aionrs && meta.agent_source == AgentSource::Internal
+fn is_internal_bbrs(meta: &AgentMetadata) -> bool {
+    meta.agent_type == AgentType::Bbrs && meta.agent_source == AgentSource::Internal
 }
 
 fn is_internal_commandless_agent(meta: &AgentMetadata) -> bool {
@@ -1710,13 +1710,13 @@ mod tests {
     #[tokio::test]
     async fn internal_metadata_projects_constructed_mcp_capabilities_when_backend_is_null() {
         let reg = registry().await;
-        let aionrs = reg.get("632f31d2").await.expect("seeded aionrs metadata");
-        let mcp = aionrs
+        let bbrs = reg.get("632f31d2").await.expect("seeded bbrs metadata");
+        let mcp = bbrs
             .handshake
             .agent_capabilities
             .as_ref()
             .and_then(|caps| caps.get("mcp_capabilities"))
-            .expect("aionrs effective MCP projection");
+            .expect("bbrs effective MCP projection");
 
         assert_eq!(mcp["stdio"], true);
         assert_eq!(mcp["sse"], false);
@@ -1794,8 +1794,8 @@ mod tests {
         );
         // bbdev (internal, no spawn command) is always available.
         assert!(
-            visible.iter().any(|m| m.agent_type == AgentType::Aionrs),
-            "internal aionrs row should survive the filter"
+            visible.iter().any(|m| m.agent_type == AgentType::Bbrs),
+            "internal bbrs row should survive the filter"
         );
     }
 
@@ -1810,21 +1810,21 @@ mod tests {
         assert_eq!(count(AgentType::Acp), 40);
         assert_eq!(count(AgentType::Nanobot), 1);
         assert_eq!(count(AgentType::OpenclawGateway), 1);
-        assert_eq!(count(AgentType::Aionrs), 1);
+        assert_eq!(count(AgentType::Bbrs), 1);
     }
 
     #[tokio::test]
-    async fn aionrs_internal_row_is_available_without_command() {
+    async fn bbrs_internal_row_is_available_without_command() {
         let reg = registry().await;
-        let aionrs = reg
-            .list_by_agent_type(AgentType::Aionrs)
+        let bbrs = reg
+            .list_by_agent_type(AgentType::Bbrs)
             .await
             .into_iter()
             .next()
             .unwrap();
-        assert_eq!(aionrs.agent_source, AgentSource::Internal);
-        assert!(aionrs.command.is_none());
-        assert!(aionrs.available);
+        assert_eq!(bbrs.agent_source, AgentSource::Internal);
+        assert!(bbrs.command.is_none());
+        assert!(bbrs.available);
     }
 
     #[tokio::test]
@@ -2044,15 +2044,15 @@ mod tests {
             }
         }
 
-        // The internal aionrs row is always available — its reason
+        // The internal bbrs row is always available — its reason
         // slot must be None (sanity check that "available" doesn't
         // accidentally co-occur with a reason).
-        let aionrs = snapshot
+        let bbrs = snapshot
             .iter()
-            .find(|(m, _)| m.agent_type == AgentType::Aionrs)
-            .expect("aionrs seed row");
-        assert!(aionrs.0.available);
-        assert!(aionrs.1.is_none());
+            .find(|(m, _)| m.agent_type == AgentType::Bbrs)
+            .expect("bbrs seed row");
+        assert!(bbrs.0.available);
+        assert!(bbrs.1.is_none());
     }
 
     /// An empty snapshot is a no-op — no column gets overwritten.
@@ -2163,18 +2163,18 @@ mod tests {
     }
 
     #[test]
-    fn decode_row_ignores_internal_aion_cli_overrides() {
+    fn decode_row_ignores_internal_bbrs_overrides() {
         use bb_db::AgentMetadataRow;
         let row = AgentMetadataRow {
             id: "632f31d2".to_string(),
             user_id: None,
             icon: None,
-            name: "Aion CLI".to_string(),
+            name: "bbdev".to_string(),
             name_i18n: None,
             description: None,
             description_i18n: None,
             backend: None,
-            agent_type: "aionrs".to_string(),
+            agent_type: "bbrs".to_string(),
             agent_source: "internal".to_string(),
             agent_source_info: None,
             enabled: true,
@@ -2209,7 +2209,7 @@ mod tests {
             updated_at: 0,
         };
         let (meta, reason) = super::decode_row(row, super::AvailabilityProjection::Cached).expect("decodes");
-        assert_eq!(meta.agent_type, AgentType::Aionrs);
+        assert_eq!(meta.agent_type, AgentType::Bbrs);
         assert_eq!(meta.agent_source, AgentSource::Internal);
         assert_eq!(meta.command, None);
         assert!(!meta.has_command_override);

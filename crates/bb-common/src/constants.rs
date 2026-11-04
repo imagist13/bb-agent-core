@@ -1,21 +1,26 @@
 // --- File processing ---
 
 pub const BB_TIMESTAMP_SEPARATOR: &str = "_bb_";
-pub const BB_FILES_MARKER: &str = "[[AION_FILES]]";
+pub const BB_FILES_MARKER: &str = "[[BB_FILES]]";
+
+/// Split `content` at the attachment marker.
+pub fn split_at_files_marker(content: &str) -> Option<(&str, &str)> {
+    content.rsplit_once(BB_FILES_MARKER)
+}
 
 // --- Cross-session messaging ---
 
 /// Sender-side block appended to a user message that referenced other
 /// conversations with `@@`. Carries name + id + workspace per target so the
 /// agent knows whether relative paths are meaningful to the recipient.
-pub const BB_SESSIONS_MARKER: &str = "[[AION_SESSIONS]]";
-pub const BB_SESSIONS_END_MARKER: &str = "[[/AION_SESSIONS]]";
+pub const BB_SESSIONS_MARKER: &str = "[[BB_SESSIONS]]";
+pub const BB_SESSIONS_END_MARKER: &str = "[[/BB_SESSIONS]]";
 
 /// Recipient-side block prepended to a cross-session delivery. Tells the
 /// receiving agent who sent it, whether the sender's workspace matches, and
 /// the reply address.
-pub const BB_SESSION_MESSAGE_MARKER: &str = "[[AION_SESSION_MESSAGE]]";
-pub const BB_SESSION_MESSAGE_END_MARKER: &str = "[[/AION_SESSION_MESSAGE]]";
+pub const BB_SESSION_MESSAGE_MARKER: &str = "[[BB_SESSION_MESSAGE]]";
+pub const BB_SESSION_MESSAGE_END_MARKER: &str = "[[/BB_SESSION_MESSAGE]]";
 
 // --- WebSocket ---
 
@@ -60,7 +65,7 @@ pub const UPLOAD_MAX_SIZE: usize = 30 * 1024 * 1024;
 // --- Team mode ---
 
 /// Runtime backend that supports Team MCP without ACP capability metadata.
-pub const AIONRS_RUNTIME_BACKEND: &str = "aionrs";
+pub const BBRS_RUNTIME_BACKEND: &str = "bbrs";
 
 /// Determine if an agent supports team mode through MCP or CLI fallback.
 pub fn is_team_capable(backend: &str, agent_capabilities: Option<&serde_json::Value>) -> bool {
@@ -72,7 +77,7 @@ pub fn is_team_capable(backend: &str, agent_capabilities: Option<&serde_json::Va
 
 /// Determine if an agent supports Team MCP injection.
 pub fn supports_team_mcp(backend: &str, agent_capabilities: Option<&serde_json::Value>) -> bool {
-    if backend == AIONRS_RUNTIME_BACKEND {
+    if backend == BBRS_RUNTIME_BACKEND {
         return true;
     }
     has_enabled_team_mcp_transport(agent_capabilities)
@@ -174,8 +179,8 @@ mod tests {
 
     #[test]
     fn team_mcp_builtin_backend_does_not_require_capability_metadata() {
-        assert!(supports_team_mcp("aionrs", None));
-        assert!(supports_team_mcp("aionrs", Some(&json!({}))));
+        assert!(supports_team_mcp("bbrs", None));
+        assert!(supports_team_mcp("bbrs", Some(&json!({}))));
     }
 
     /// LIVE-probed contract (2026-07-30, same stdio-launched Sentry MCP server on

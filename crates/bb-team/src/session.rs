@@ -542,7 +542,7 @@ impl TeamSession {
         };
 
         // The event loop's `finalize_turn` handles most cases, but
-        // `on_agent_finish` remains callable for aionrs resume and test scenarios.
+        // `on_agent_finish` remains callable for bbrs resume and test scenarios.
         // `begin_finalize` dedup prevents double finalization.
 
         if is_error {

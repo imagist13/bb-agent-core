@@ -57,14 +57,14 @@ impl TeamToolCapabilityPort for TestTeamToolCapabilityPort {
         backend: &str,
         _agent_id: Option<&str>,
     ) -> Result<ResolvedBackendCapabilities, TeamError> {
-        let constructed = matches!(backend, "aionrs" | "claude" | "codex" | "antigravity");
+        let constructed = matches!(backend, "bbrs" | "claude" | "codex" | "antigravity");
         Ok(ResolvedBackendCapabilities {
             mcp: McpTransportCapabilities {
                 stdio: constructed,
                 ..Default::default()
             },
-            cli_fallback: !matches!(backend, "aionrs"),
-            origin: if backend == "aionrs" {
+            cli_fallback: !matches!(backend, "bbrs"),
+            origin: if backend == "bbrs" {
                 CapabilityOrigin::InternalDescriptor
             } else if constructed {
                 CapabilityOrigin::DirectDescriptor
@@ -2392,7 +2392,7 @@ async fn teammate_first_wake_uses_canonical_prompt_at_service_boundary() {
             "user1",
             CreateTeamRequest {
                 name: "Recover Teammate".into(),
-                agents: aionrs_two_agent_input(),
+                agents: bbrs_two_agent_input(),
                 workspace: None,
             },
         )
@@ -2706,11 +2706,11 @@ fn two_agent_input() -> Vec<TeamAgentInput> {
     ]
 }
 
-fn aionrs_two_agent_input() -> Vec<TeamAgentInput> {
+fn bbrs_two_agent_input() -> Vec<TeamAgentInput> {
     two_agent_input()
         .into_iter()
         .map(|mut agent| {
-            agent.backend = Some("aionrs".into());
+            agent.backend = Some("bbrs".into());
             agent
         })
         .collect()
@@ -7256,7 +7256,7 @@ async fn d9_ensure_session_persists_team_mcp_stdio_config() {
             "user1",
             CreateTeamRequest {
                 name: "T".into(),
-                agents: aionrs_two_agent_input(),
+                agents: bbrs_two_agent_input(),
                 workspace: None,
             },
         )

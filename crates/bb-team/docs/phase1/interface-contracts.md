@@ -137,7 +137,7 @@ pub fn team_describe_assistant_descriptor() -> ToolDescriptor { /* ... */ }
 **handler 签名**（server.rs dispatch 层调用）：
 
 ```rust
-// phase1 最小实现：返回固定 backend 列表（claude / codex / gemini / aionrs）
+// phase1 最小实现：返回固定 backend 列表（claude / codex / gemini / bbrs）
 // Wave 2 再接 agent_registry / assistants 配置
 pub fn handle_team_list_models(args: &serde_json::Value) -> ToolResult { /* ... */ }
 
@@ -1385,7 +1385,7 @@ async fn run_guide_bridge() -> ! {
 **文件**：`crates/bb-team/src/guide/capability.rs`（新增）
 
 ```rust
-const TEAM_CAPABLE_BACKENDS: &[&str] = &["claude", "codex", "gemini", "aionrs"];
+const TEAM_CAPABLE_BACKENDS: &[&str] = &["claude", "codex", "gemini", "bbrs"];
 
 pub fn is_team_capable_backend(backend: &str, mcp_stdio_capable: bool) -> bool {
     TEAM_CAPABLE_BACKENDS.contains(&backend) || mcp_stdio_capable

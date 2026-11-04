@@ -82,7 +82,7 @@ async fn a_busy_non_midturn_target_is_queued_and_delivered_on_the_first_tick_aft
     );
     assert_eq!(ctx.user_message_count(&b.id).await, 1);
     let content = ctx.last_user_message_content(&b.id).await;
-    assert!(content.starts_with("[[AION_SESSION_MESSAGE]]"), "{content}");
+    assert!(content.starts_with("[[BB_SESSION_MESSAGE]]"), "{content}");
 }
 
 #[tokio::test]

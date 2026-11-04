@@ -49,7 +49,7 @@ pub enum Command {
     /// is a single pick-one prompt: the ACP `optionId`, or a single-question claude
     /// `AskUserQuestion` label. `None` = a plain allow/deny (the claude adapter then
     /// falls back to the first option for an AskUserQuestion allow). Backends with a
-    /// pure accept/decline approval (codex/aionrs) ignore it.
+    /// pure accept/decline approval (codex/bbrs) ignore it.
     ///
     /// `answers` carries the FULL claude `AskUserQuestion` answer set — one entry
     /// per question, multi-label for a `multiSelect:true` question (claude can ask

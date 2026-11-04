@@ -24,7 +24,7 @@
 ## 1. 硬约束（不可违反）
 
 1. **只描述后端要做什么**（bb-backend 仓内），不涉及 BBUI 参考实现的渲染/交互层
-2. **只考虑 ACP agent type**（claude / codex 走 ACP；Gemini 走 ACP；aionrs 是 stub）
+2. **只考虑 ACP agent type**（claude / codex 走 ACP；Gemini 走 ACP；bbrs 是 stub）
 3. **一人一模块 ≤ 200 行**（[modules.md §2/§3/§7/§8/§9](./modules.md)；例外见下方"例外模块"清单）
 4. **Wave 先拆纯净非业务，再拆业务串接**；底层不允许超级模块
 5. **文档必须带交叉引用链接**（全局 CLAUDE.md 规则）

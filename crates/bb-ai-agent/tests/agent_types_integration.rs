@@ -5,13 +5,13 @@
 //! - Agent factory can build all agent types
 //! - Idle scanner finds eligible tasks
 //! - Workspace browsing works with real filesystem
-//! - Aionrs stub returns appropriate errors
+//! - Bbrs stub returns appropriate errors
 
 use std::sync::Arc;
 
-use bb_ai_agent::manager::aionrs::AionrsAgentManager;
+use bb_ai_agent::manager::bbrs::BbrsAgentManager;
 use bb_ai_agent::task_manager::AgentFactory;
-use bb_ai_agent::types::{AionrsResolvedConfig, BuildTaskOptions, SendMessageData};
+use bb_ai_agent::types::{BbrsResolvedConfig, BuildTaskOptions, SendMessageData};
 use bb_ai_agent::*;
 use bb_ai_agent::{SkillIndex, build_system_instructions_with_skills_index};
 use bb_common::{AgentKillReason, AgentType, ConversationStatus, ProviderWithModel, TimestampMs, now_ms};
@@ -85,11 +85,11 @@ impl IAgentTask for TypedMockAgent {
 impl IMockAgent for TypedMockAgent {}
 
 // ---------------------------------------------------------------------------
-// Aionrs agent tests (real implementation with AgentEngine)
+// Bbrs agent tests (real implementation with AgentEngine)
 // ---------------------------------------------------------------------------
 
-fn make_aionrs_config() -> AionrsResolvedConfig {
-    AionrsResolvedConfig {
+fn make_bbrs_config() -> BbrsResolvedConfig {
+    BbrsResolvedConfig {
         provider: "anthropic".into(),
         api_key: "sk-test-key".into(),
         model: "claude-sonnet-4-20250514".into(),
@@ -100,7 +100,7 @@ fn make_aionrs_config() -> AionrsResolvedConfig {
         max_tool_call_malformed_turns: None,
         max_tool_call_failure_turns: None,
         compat_overrides: Default::default(),
-        session_directory: std::env::temp_dir().join("aionrs-test-sessions"),
+        session_directory: std::env::temp_dir().join("bbrs-test-sessions"),
         session_mode: None,
         skills: Vec::new(),
         extra_mcp_servers: Default::default(),
@@ -111,8 +111,8 @@ fn make_aionrs_config() -> AionrsResolvedConfig {
 }
 
 #[tokio::test]
-async fn aionrs_agent_kill_succeeds() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/proj".into(), make_aionrs_config(), None)
+async fn bbrs_agent_kill_succeeds() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/proj".into(), make_bbrs_config(), None)
         .await
         .unwrap();
     assert!(agent.kill(None).is_ok());
@@ -120,23 +120,23 @@ async fn aionrs_agent_kill_succeeds() {
 }
 
 #[tokio::test]
-async fn aionrs_agent_confirm_succeeds() {
-    let agent = AionrsAgentManager::new("conv-1".into(), "/proj".into(), make_aionrs_config(), None)
+async fn bbrs_agent_confirm_succeeds() {
+    let agent = BbrsAgentManager::new("conv-1".into(), "/proj".into(), make_bbrs_config(), None)
         .await
         .unwrap();
-    // `confirm` is an inherent method on `AionrsAgentManager` (reached via
-    // `AgentInstance::Aionrs(..)` in production); the test calls it
+    // `confirm` is an inherent method on `BbrsAgentManager` (reached via
+    // `AgentInstance::Bbrs(..)` in production); the test calls it
     // directly on the concrete manager.
     let result = agent.confirm("msg", "call", json!({}), false);
     assert!(result.is_ok());
 }
 
 #[tokio::test]
-async fn aionrs_agent_metadata() {
-    let agent = AionrsAgentManager::new("conv-abc".into(), "/work".into(), make_aionrs_config(), None)
+async fn bbrs_agent_metadata() {
+    let agent = BbrsAgentManager::new("conv-abc".into(), "/work".into(), make_bbrs_config(), None)
         .await
         .unwrap();
-    assert_eq!(agent.agent_type(), AgentType::Aionrs);
+    assert_eq!(agent.agent_type(), AgentType::Bbrs);
     assert_eq!(agent.workspace(), "/work");
     assert_eq!(agent.conversation_id(), "conv-abc");
     assert_eq!(agent.status(), Some(ConversationStatus::Pending));
@@ -152,7 +152,7 @@ async fn aionrs_agent_metadata() {
 fn agent_session_kind_is_limited_to_runnable_runtimes() {
     fn assert_runnable(kind: AgentSessionKind) {
         match kind {
-            AgentSessionKind::Acp(_) | AgentSessionKind::Aionrs(_) | AgentSessionKind::Antigravity(_) => {}
+            AgentSessionKind::Acp(_) | AgentSessionKind::Bbrs(_) | AgentSessionKind::Antigravity(_) => {}
         }
     }
 
@@ -160,7 +160,7 @@ fn agent_session_kind_is_limited_to_runnable_runtimes() {
 }
 
 #[tokio::test]
-async fn collect_idle_ignores_aionrs_agent_type() {
+async fn collect_idle_ignores_bbrs_agent_type() {
     use futures_util::FutureExt;
     let old_ts = now_ms() - 600_000; // 10 min ago
 
@@ -186,7 +186,7 @@ async fn collect_idle_ignores_aionrs_agent_type() {
                 session_id: None,
                 session_snapshot: None,
             })),
-            AgentType::Aionrs => AgentSessionKind::Aionrs(Box::new(AionrsSessionBuildContext {
+            AgentType::Bbrs => AgentSessionKind::Bbrs(Box::new(BbrsSessionBuildContext {
                 config: Default::default(),
                 team: None,
                 belongs_to_team: false,
@@ -229,7 +229,7 @@ async fn collect_idle_ignores_aionrs_agent_type() {
     mgr.get_or_build_task("acp-1", make_opts(AgentType::Acp, "acp-1"))
         .await
         .unwrap();
-    mgr.get_or_build_task("aionrs-1", make_opts(AgentType::Aionrs, "aionrs-1"))
+    mgr.get_or_build_task("bbrs-1", make_opts(AgentType::Bbrs, "bbrs-1"))
         .await
         .unwrap();
 
@@ -332,7 +332,7 @@ fn agent_type_serde_all_variants() {
         (AgentType::OpenclawGateway, "\"openclaw-gateway\""),
         (AgentType::Nanobot, "\"nanobot\""),
         (AgentType::Remote, "\"remote\""),
-        (AgentType::Aionrs, "\"aionrs\""),
+        (AgentType::Bbrs, "\"bbrs\""),
     ] {
         let json = serde_json::to_string(&variant).unwrap();
         assert_eq!(json, expected_json, "Failed for {:?}", variant);

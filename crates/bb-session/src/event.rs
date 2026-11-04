@@ -415,7 +415,7 @@ pub enum SessionEvent {
     /// FSM never reads detail); the orchestrator folds it into `workflow_roster`.
     /// Keyed by `ref` (= claude `agentId` once running, else `label`); `parent_ref`
     /// = the container `task_id` (the 1:N workflow→agents relation). All rich
-    /// fields Option — only claude fills them; codex/ACP/aionrs never emit this.
+    /// fields Option — only claude fills them; codex/ACP/bbrs never emit this.
     SubagentDetail {
         r#ref: String,
         parent_ref: Option<String>,
@@ -499,7 +499,7 @@ pub enum SessionEvent {
     /// whose `aggregatedOutput` is the full text; a reconnect re-renders from there).
     /// The pure `step()` reducer NEVER reads it (no FSM meaning — a tool streaming
     /// output is just a Running turn making progress). Only the conversation layer
-    /// projects it to a live tool-output pane. Claude/ACP/aionrs never emit it today.
+    /// projects it to a live tool-output pane. Claude/ACP/bbrs never emit it today.
     ToolOutputDelta { item_id: String, text: String },
 
     /// Live cumulative turn DIFF (codex `turn/diff/updated`). The FULL git-style

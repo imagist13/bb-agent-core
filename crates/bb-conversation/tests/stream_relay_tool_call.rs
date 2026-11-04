@@ -42,7 +42,7 @@ async fn setup_repo() -> (Arc<SqliteConversationRepository>, bb_db::Database) {
         id: "conv-1".into(),
         user_id: "system_default_user".into(),
         name: "Tool call test".into(),
-        r#type: "aionrs".into(),
+        r#type: "bbrs".into(),
         extra: "{}".into(),
         model: None,
         status: Some("running".into()),
@@ -264,7 +264,7 @@ impl ToolCallAgent {
 #[async_trait::async_trait]
 impl IAgentTask for ToolCallAgent {
     fn agent_type(&self) -> AgentType {
-        AgentType::Aionrs
+        AgentType::Bbrs
     }
 
     fn conversation_id(&self) -> &str {

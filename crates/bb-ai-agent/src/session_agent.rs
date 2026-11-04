@@ -539,11 +539,11 @@ impl SessionAgentTask {
     /// Build the multimodal `ContentBlock` vector for a prompt: partition
     /// attachments by the backend's declared prompt blocks — capable media
     /// becomes native Image/Audio blocks; everything else keeps the
-    /// pre-multimodal form (path in the [[AION_FILES]] text + resource link).
+    /// pre-multimodal form (path in the [[BB_FILES]] text + resource link).
     ///
     /// A native media block carries ONLY bytes: `ContentBlock::Image` is
     /// `{data, media_type}` with no path field, and `partition_media` has
-    /// already stripped that path out of the [[AION_FILES]] text. So each
+    /// already stripped that path out of the [[BB_FILES]] text. So each
     /// natively-delivered attachment is PAIRED with a resource link to the very
     /// same file — the adapters render a link as an `[Attached file: <uri>]`
     /// text element (see `adapter/claude.rs` / `backend/codex_conn.rs`), which
@@ -6906,7 +6906,7 @@ mod pump_tests {
         }
     }
 
-    // Image-capable backend: an image attachment leaves the [[AION_FILES]]
+    // Image-capable backend: an image attachment leaves the [[BB_FILES]]
     // text and rides as a native Image block PAIRED with a link to the same
     // file; non-media files keep the path-text + resource-link form.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

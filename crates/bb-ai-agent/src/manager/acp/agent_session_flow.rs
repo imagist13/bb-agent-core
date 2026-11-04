@@ -492,7 +492,7 @@ impl AcpAgentManager {
 /// Build the `session/prompt` content blocks: a text block plus one native
 /// Image/Audio block per attachment the agent's declared `promptCapabilities`
 /// accept. Attachments the agent cannot take (or that fail to read) stay in
-/// the text block's `[[AION_FILES]]` path list, byte-identical to the
+/// the text block's `[[BB_FILES]]` path list, byte-identical to the
 /// pre-multimodal wire form.
 ///
 /// The text keeps EVERY attachment path, media included. This path emits no
@@ -1622,7 +1622,7 @@ mod tests {
     }
 
     // Regression guard: this path emits NO resource links — a non-media
-    // attachment rides solely as an `[[AION_FILES]]` marker line — so the marker
+    // attachment rides solely as an `[[BB_FILES]]` marker line — so the marker
     // is the only path channel it has. A native image block carries bytes, not a
     // path, and the `uri` field on it is not surfaced to the agents' file tools
     // (observed live: one ACP agent asked for a path it had already been sent as

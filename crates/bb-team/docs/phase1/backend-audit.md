@@ -1,7 +1,7 @@
 # 后端 Team 模块 GAP 调研（rebase 后最新代码）
 
 > **调研范围**：仓库 `/Users/zhuqingyu/.superset/worktrees/bb-backend/repeated-algebra/`，分支 `docs/api-for-frontend`，HEAD `21abc46`。
-> **调研对象**：只看后端；只考虑 **ACP agent type**（Gemini 走 ACP 路径，aionrs 是 stub，不涉及）。
+> **调研对象**：只看后端；只考虑 **ACP agent type**（Gemini 走 ACP 路径，bbrs 是 stub，不涉及）。
 > **目标**：让 backend 包掉所有 team 逻辑，上层调用方（参考 BBUI 实现）只管渲染。
 >
 > 相关已有文档（本文档的断言若与其冲突，以本文档和源码为准）：
@@ -478,7 +478,7 @@ pub fn build_team_state(
 | 27 | Teammate 收到的 mailbox message 额外 emit 为 UI 左气泡（leader 不 emit） | ❌ | ✅ | 后端没有 `user_content` / `teammate_message` 事件；BBUI `TeammateManager.ts:127-161` 逐条 emit 到 `acpConversation.responseStream` | §2.1 "active 期间输入字节流" |
 | 28 | Team Guide MCP 单例（`aion_create_team` / `aion_list_models`） | ❌ | ✅ | 后端**没有**这个 server、stdio bridge、注入逻辑。BBUI 是 app 启动时建单例；solo agent 不在 team 时注入 | §3.1 Team Guide MCP 生命周期 |
 | 29 | Layer-1 Team Guide Prompt 注入 | ❌ | ✅ | 后端 `AcpAgentManager` 的 system instructions 构造（`preset_context` 拼接路径）没有 `getTeamGuidePrompt({backend, leaderLabel})` 等价物 | §5.1 |
-| 30 | `isTeamCapableBackend(backend, caps)` 白名单 + ACP stdio 能力判断 | ❌ | ✅ | 后端硬编码 `["claude", "codex"]`（[tools.rs:167](../../../crates/bb-team/src/mcp/tools.rs)），仅用于 `team_spawn_agent` 白名单。BBUI 白名单是 `{gemini, claude, codex, aionrs}` + 其他 backend 按 `cachedInitResults.capabilities.mcpCapabilities.stdio===true` 动态判定 | §3.1 "Team Guide 能力判断" |
+| 30 | `isTeamCapableBackend(backend, caps)` 白名单 + ACP stdio 能力判断 | ❌ | ✅ | 后端硬编码 `["claude", "codex"]`（[tools.rs:167](../../../crates/bb-team/src/mcp/tools.rs)），仅用于 `team_spawn_agent` 白名单。BBUI 白名单是 `{gemini, claude, codex, bbrs}` + 其他 backend 按 `cachedInitResults.capabilities.mcpCapabilities.stdio===true` 动态判定 | §3.1 "Team Guide 能力判断" |
 | 31 | User-scope 过滤（list_teams / get_team / remove_team） | ❌ | ✅ | [service.rs:127-170](../../../crates/bb-team/src/service.rs) 未按 user_id 过滤。BBUI `listTeams(userId)` 直接按 user 查 | §1.1 列 team |
 | 32 | `ConversationService.send_message` 识别 `extra.teamId` → 路由到 team 发送路径 | ❌ | ✅ | 当前两个路径（`conversation.send_message` 和 `team.send_message_to_agent`）互不感知 | §7.1 "对 agent 发话" |
 | 33 | `TeamGuideMcpServer.handleCreateTeam` 建成后发的 IPC 事件 | ❌ | ✅ | BBUI 发 `team.listChanged` + `conversation.listChanged` + `deepLink.received { route:/team/<id> }`；后端这些 WS 事件都没有 | §1.2 建团流程、§7.6 |

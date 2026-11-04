@@ -104,13 +104,13 @@ async fn inherits_workspace_type_and_legacy_triple_when_the_caller_has_no_snapsh
 }
 
 #[tokio::test]
-async fn inherits_the_assistant_snapshot_and_the_aionrs_model_verbatim() {
+async fn inherits_the_assistant_snapshot_and_the_bbrs_model_verbatim() {
     let (svc, _broadcaster, repo, definition_repo, _overlay_repo, _preference_repo) =
         make_service_with_mock_task_manager_and_assistant_support(Arc::new(MockTaskManager::new())).await;
     upsert_test_assistant_definition(
         &definition_repo,
-        "def-aionrs",
-        "asst-aionrs",
+        "def-bbrs",
+        "asst-bbrs",
         "632f31d2",
         "auto",
         "auto",
@@ -121,7 +121,7 @@ async fn inherits_the_assistant_snapshot_and_the_aionrs_model_verbatim() {
     insert_caller(
         &repo,
         "caller-snap",
-        "aionrs",
+        "bbrs",
         json!({ "workspace": workspace }),
         Some(&caller_model),
     )
@@ -130,8 +130,8 @@ async fn inherits_the_assistant_snapshot_and_the_aionrs_model_verbatim() {
         USER,
         &UpsertConversationAssistantSnapshotParams {
             conversation_id: "caller-snap",
-            assistant_definition_id: "def-aionrs",
-            assistant_id: "asst-aionrs",
+            assistant_definition_id: "def-bbrs",
+            assistant_id: "asst-bbrs",
             assistant_source: "builtin",
             agent_id: "632f31d2",
             rules_content: "",
@@ -157,16 +157,16 @@ async fn inherits_the_assistant_snapshot_and_the_aionrs_model_verbatim() {
         .unwrap();
 
     let assistant = created.assistant.expect("snapshot branch reports the assistant");
-    assert_eq!(assistant.id, "asst-aionrs");
+    assert_eq!(assistant.id, "asst-bbrs");
     let row = repo.get(USER, &created.id).await.unwrap().unwrap();
-    assert_eq!(row.r#type, "aionrs");
+    assert_eq!(row.r#type, "bbrs");
     let model: ProviderWithModel = serde_json::from_str(row.model.as_deref().unwrap()).unwrap();
     assert_eq!(model.provider_id, "prov-1");
     assert_eq!(model.model, "model-a");
     let snapshot = snapshot_of(&repo, &created.id)
         .await
         .expect("new conversation gets its own snapshot");
-    assert_eq!(snapshot.assistant_id, "asst-aionrs");
+    assert_eq!(snapshot.assistant_id, "asst-bbrs");
 }
 
 #[tokio::test]
@@ -361,12 +361,12 @@ async fn an_explicit_claude_assistant_overrides_the_callers_backend() {
     let (svc, _broadcaster, repo, definition_repo, _overlay_repo, _preference_repo) =
         make_service_with_mock_task_manager_and_assistant_support(Arc::new(MockTaskManager::new())).await;
     upsert_assistant_with_fixed_model(&definition_repo, "def-claude", "asst-claude", "2d23ff1c", None).await;
-    // Caller is an aionrs conversation; the new one must NOT inherit that.
+    // Caller is an bbrs conversation; the new one must NOT inherit that.
     let caller_model = json!({ "provider_id": "prov-1", "model": "model-a", "use_model": "model-a" }).to_string();
     insert_caller(
         &repo,
         "caller-x",
-        "aionrs",
+        "bbrs",
         json!({ "workspace": ensure_test_workspace_path() }),
         Some(&caller_model),
     )
@@ -382,7 +382,7 @@ async fn an_explicit_claude_assistant_overrides_the_callers_backend() {
     assert_eq!(assistant.backend, "claude");
     let row = repo.get(USER, &created.id).await.unwrap().unwrap();
     assert_eq!(row.r#type, "acp");
-    assert!(row.model.is_none(), "non-aionrs backends carry no top-level model");
+    assert!(row.model.is_none(), "non-bbrs backends carry no top-level model");
     let extra: serde_json::Value = serde_json::from_str(&row.extra).unwrap();
     assert_eq!(extra["backend"], json!("claude"));
     assert_eq!(extra["agent_id"], json!("2d23ff1c"));
@@ -393,7 +393,7 @@ async fn an_explicit_claude_assistant_overrides_the_callers_backend() {
 }
 
 #[tokio::test]
-async fn an_explicit_aionrs_assistant_gets_the_first_enabled_provider_that_offers_its_model() {
+async fn an_explicit_bbrs_assistant_gets_the_first_enabled_provider_that_offers_its_model() {
     let (svc, _broadcaster, repo, definition_repo, _overlay_repo, _preference_repo) =
         make_service_with_mock_task_manager_and_assistant_support(Arc::new(MockTaskManager::new())).await;
     upsert_assistant_with_fixed_model(&definition_repo, "def-rs", "asst-rs", "632f31d2", Some("model-b")).await;
@@ -421,7 +421,7 @@ async fn an_explicit_aionrs_assistant_gets_the_first_enabled_provider_that_offer
         .unwrap();
 
     let row = repo.get(USER, &created.id).await.unwrap().unwrap();
-    assert_eq!(row.r#type, "aionrs");
+    assert_eq!(row.r#type, "bbrs");
     let model: ProviderWithModel = serde_json::from_str(row.model.as_deref().unwrap()).unwrap();
     assert_eq!(
         model.provider_id, "prov-match",
@@ -471,7 +471,7 @@ async fn an_unknown_assistant_id_is_404_and_a_disabled_one_is_422() {
 }
 
 #[tokio::test]
-async fn an_aionrs_assistant_whose_model_no_provider_offers_is_422_and_persists_nothing() {
+async fn an_bbrs_assistant_whose_model_no_provider_offers_is_422_and_persists_nothing() {
     let (svc, _broadcaster, repo, definition_repo, _overlay_repo, _preference_repo) =
         make_service_with_mock_task_manager_and_assistant_support(Arc::new(MockTaskManager::new())).await;
     upsert_assistant_with_fixed_model(
@@ -483,12 +483,12 @@ async fn an_aionrs_assistant_whose_model_no_provider_offers_is_422_and_persists_
     )
     .await;
     svc.with_provider_repo(provider_repo_with(&[("prov-1", r#"["model-a"]"#, true)]).await);
-    // The caller HAS a usable aionrs model; it must NOT be used as a fallback.
+    // The caller HAS a usable bbrs model; it must NOT be used as a fallback.
     let caller_model = json!({ "provider_id": "prov-1", "model": "model-a", "use_model": "model-a" }).to_string();
     insert_caller(
         &repo,
         "caller-w",
-        "aionrs",
+        "bbrs",
         json!({ "workspace": ensure_test_workspace_path() }),
         Some(&caller_model),
     )
@@ -510,7 +510,7 @@ async fn an_aionrs_assistant_whose_model_no_provider_offers_is_422_and_persists_
 }
 
 #[tokio::test]
-async fn an_aionrs_assistant_in_auto_mode_with_no_preference_is_model_unresolved() {
+async fn an_bbrs_assistant_in_auto_mode_with_no_preference_is_model_unresolved() {
     let (svc, _broadcaster, repo, definition_repo, _overlay_repo, _preference_repo) =
         make_service_with_mock_task_manager_and_assistant_support(Arc::new(MockTaskManager::new())).await;
     upsert_assistant_with_fixed_model(&definition_repo, "def-auto", "asst-auto", "632f31d2", None).await;

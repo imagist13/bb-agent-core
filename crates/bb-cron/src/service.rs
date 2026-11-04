@@ -266,7 +266,7 @@ impl CronService {
                     .await?
             }
         };
-        validate_aionrs_agent_config(&resolved_agent_type, req.agent_config.as_ref())?;
+        validate_bbrs_agent_config(&resolved_agent_type, req.agent_config.as_ref())?;
 
         let execution_mode = parse_execution_mode(req.execution_mode.as_deref())?;
         let created_by = CreatedBy::from_str(&req.created_by)?;
@@ -390,7 +390,7 @@ impl CronService {
         if let Some(config_dto) = &req.agent_config {
             let config_dto = sanitize_agent_config_dto(config_dto.clone());
             job.agent_type = self.resolve_new_job_agent_type(&job.user_id, Some(&config_dto)).await?;
-            validate_aionrs_agent_config(&job.agent_type, Some(&config_dto))?;
+            validate_bbrs_agent_config(&job.agent_type, Some(&config_dto))?;
             job.agent_config = Some(
                 self.build_cron_agent_config(&job.user_id, &job.agent_type, config_dto, None)
                     .await?,
@@ -1713,7 +1713,7 @@ impl CronService {
         // Both interactive `send_message` and the cron executor parse
         // `conversation.model` via the same helper. Keeping the cron-side
         // `agent_config.model` derivation in sync with that parser prevents
-        // the cached vendor-label fallback (`"aionrs"`) from sneaking back in
+        // the cached vendor-label fallback (`"bbrs"`) from sneaking back in
         // (Sentry ELECTRON-1HM).
         let model_resolved = bb_conversation::task_options::provider_model_from_conversation_row(row);
         let model = (!model_resolved.provider_id.is_empty()).then_some(&model_resolved);
@@ -1723,8 +1723,8 @@ impl CronService {
             .as_ref()
             .map(|snapshot| snapshot.assistant_id.trim().to_owned())
             .filter(|value| !value.is_empty());
-        let legacy_agent_label = if row.r#type == "aionrs" {
-            Some("aionrs".to_owned())
+        let legacy_agent_label = if row.r#type == "bbrs" {
+            Some("bbrs".to_owned())
         } else {
             model
                 .map(|value| value.provider_id.clone())
@@ -1794,13 +1794,13 @@ impl CronService {
                 .unwrap_or(None))
         };
 
-        let backend = if row.r#type == "aionrs" {
+        let backend = if row.r#type == "bbrs" {
             model
                 .map(|value| value.provider_id.clone())
                 .filter(|value| !value.is_empty())
                 .or_else(|| get_string(&extra, &["backend"]))
                 .or_else(|| assistant_backend.clone())
-                .unwrap_or_else(|| "aionrs".to_owned())
+                .unwrap_or_else(|| "bbrs".to_owned())
         } else {
             assistant_backend
                 .clone()
@@ -1867,7 +1867,7 @@ impl CronService {
                         .as_ref()
                         .and_then(|snapshot| snapshot.resolved_model_id.clone())
                 }),
-            model: (row.r#type == "aionrs").then(|| model.cloned()).flatten(),
+            model: (row.r#type == "bbrs").then(|| model.cloned()).flatten(),
             config_options: None,
             workspace: get_string(&extra, &["workspace"]),
         };
@@ -2128,7 +2128,7 @@ fn get_string(extra: &serde_json::Value, keys: &[&str]) -> Option<String> {
 // ---------------------------------------------------------------------------
 
 fn runtime_agent_type_for_backend(backend: &str) -> &'static str {
-    if backend == "aionrs" { "aionrs" } else { "acp" }
+    if backend == "bbrs" { "bbrs" } else { "acp" }
 }
 
 fn normalize_model(
@@ -2146,9 +2146,9 @@ fn normalize_model(
         .map(|value| value.trim().to_owned())
         .filter(|value| !value.is_empty());
 
-    if runtime_agent_type == "aionrs" && (model.provider_id.is_empty() || model.model.is_empty()) {
+    if runtime_agent_type == "bbrs" && (model.provider_id.is_empty() || model.model.is_empty()) {
         return Err(CronError::InvalidAgentConfig(
-            "aionrs cron jobs require agent_config.model.provider_id and agent_config.model.model".into(),
+            "bbrs cron jobs require agent_config.model.provider_id and agent_config.model.model".into(),
         ));
     }
 
@@ -2159,11 +2159,11 @@ fn normalize_model(
     Ok(Some(model))
 }
 
-fn validate_aionrs_agent_config(
+fn validate_bbrs_agent_config(
     agent_type: &str,
     agent_config: Option<&bb_api_types::CronAgentConfigWriteDto>,
 ) -> Result<(), CronError> {
-    if agent_type != "aionrs" {
+    if agent_type != "bbrs" {
         return Ok(());
     }
     let model_ok = agent_config.is_some_and(|c| {
@@ -2173,7 +2173,7 @@ fn validate_aionrs_agent_config(
     });
     if !model_ok {
         return Err(CronError::InvalidAgentConfig(
-            "aionrs cron jobs require agent_config.model.provider_id and agent_config.model.model".into(),
+            "bbrs cron jobs require agent_config.model.provider_id and agent_config.model.model".into(),
         ));
     }
     Ok(())
@@ -2471,7 +2471,7 @@ mod tests {
         assert!(validate_skill_body_content("Run daily report").is_ok());
     }
 
-    // -- validate_aionrs_agent_config ----------------------------------------
+    // -- validate_bbrs_agent_config ----------------------------------------
 
     fn agent_cfg_dto(provider_id: &str) -> bb_api_types::CronAgentConfigWriteDto {
         bb_api_types::CronAgentConfigWriteDto {
@@ -2491,37 +2491,37 @@ mod tests {
     }
 
     #[test]
-    fn validate_aionrs_accepts_valid_config() {
+    fn validate_bbrs_accepts_valid_config() {
         let cfg = agent_cfg_dto("4056cdea");
-        assert!(validate_aionrs_agent_config("aionrs", Some(&cfg)).is_ok());
+        assert!(validate_bbrs_agent_config("bbrs", Some(&cfg)).is_ok());
     }
 
     #[test]
-    fn validate_aionrs_rejects_missing_config() {
-        let err = validate_aionrs_agent_config("aionrs", None).unwrap_err();
+    fn validate_bbrs_rejects_missing_config() {
+        let err = validate_bbrs_agent_config("bbrs", None).unwrap_err();
         assert!(matches!(err, CronError::InvalidAgentConfig(_)));
     }
 
     #[test]
-    fn validate_aionrs_rejects_empty_provider_id() {
+    fn validate_bbrs_rejects_empty_provider_id() {
         let cfg = agent_cfg_dto("");
-        let err = validate_aionrs_agent_config("aionrs", Some(&cfg)).unwrap_err();
+        let err = validate_bbrs_agent_config("bbrs", Some(&cfg)).unwrap_err();
         assert!(matches!(err, CronError::InvalidAgentConfig(_)));
     }
 
     #[test]
-    fn validate_aionrs_rejects_whitespace_provider_id() {
+    fn validate_bbrs_rejects_whitespace_provider_id() {
         let cfg = agent_cfg_dto("   ");
-        let err = validate_aionrs_agent_config("aionrs", Some(&cfg)).unwrap_err();
+        let err = validate_bbrs_agent_config("bbrs", Some(&cfg)).unwrap_err();
         assert!(matches!(err, CronError::InvalidAgentConfig(_)));
     }
 
     #[test]
-    fn validate_aionrs_ignores_non_aionrs_type() {
+    fn validate_bbrs_ignores_non_bbrs_type() {
         // ACP / other types may legitimately omit agent_config or leave model empty.
-        assert!(validate_aionrs_agent_config("acp", None).is_ok());
+        assert!(validate_bbrs_agent_config("acp", None).is_ok());
         let cfg = agent_cfg_dto("");
-        assert!(validate_aionrs_agent_config("claude", Some(&cfg)).is_ok());
+        assert!(validate_bbrs_agent_config("claude", Some(&cfg)).is_ok());
     }
 
     #[test]

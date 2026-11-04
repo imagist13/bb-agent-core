@@ -368,7 +368,7 @@ mod tests {
         let outcome = retryable_clean_error();
 
         let decision =
-            TurnRecoveryPolicy::decide(AgentType::Aionrs, None, &outcome, RuntimeLifecycleState::Active, false);
+            TurnRecoveryPolicy::decide(AgentType::Bbrs, None, &outcome, RuntimeLifecycleState::Active, false);
 
         assert_eq!(decision, TurnRecoveryDecision::None);
     }

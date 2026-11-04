@@ -181,7 +181,7 @@ pub struct SendMessageRequest {
     #[serde(default)]
     pub files: Vec<ChatFileRef>,
     /// Conversations the user referenced with `@@`. Resolved at the send
-    /// boundary into the `[[AION_SESSIONS]]` block appended to `content`.
+    /// boundary into the `[[BB_SESSIONS]]` block appended to `content`.
     #[serde(default)]
     pub sessions: Vec<SessionRef>,
     #[serde(default)]
@@ -300,7 +300,7 @@ pub struct SearchMessagesQuery {
 
 /// Full conversation object returned in API responses.
 ///
-/// `model` is the canonical top-level field **only for `AgentType::Aionrs`**.
+/// `model` is the canonical top-level field **only for `AgentType::Bbrs`**.
 /// For every other agent type, `model` is always `None` here and the client
 /// should read agent-specific model/mode fields out of `extra` (e.g. ACP uses
 /// `extra.current_model_id` / `extra.current_mode_id`). See
