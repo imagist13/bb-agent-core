@@ -142,10 +142,7 @@ mod tests {
             name: "bb-test".into(),
             prefix: "bb-".into(),
         };
-        assert_eq!(
-            err.to_string(),
-            "Extension name 'bb-test' uses reserved prefix 'bb-'"
-        );
+        assert_eq!(err.to_string(), "Extension name 'bb-test' uses reserved prefix 'bb-'");
     }
 
     #[test]
