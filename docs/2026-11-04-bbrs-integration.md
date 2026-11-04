@@ -172,4 +172,19 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 - [x] Phase 2 后端标识切换 + 迁移（046/047）
 - [x] Phase 3 前端标识与协议（studio v27）
 - [x] Phase 4 品牌清理（studio 组件/CSS/扩展协议/URL；后端扩展清单 + 迁移 048）
-- [ ] Phase 5 端到端验收
+- [x] Phase 5 端到端验收
+
+### 5.1 验收结果（2026-11-04）
+
+- `cargo test --workspace --no-fail-fast`：247 个测试结果，失败均为 Windows 平台的 POSIX 假设
+  （路径分隔符、`SKILL.md` 的 CRLF、`.sh` 生命周期钩子、symlink 权限、Windows 忽略尾随空格、
+  Linux 专用用例）。受影响 crate 在源码修正后重跑通过，包括 `bb-system` 的 11 个
+  `test_check_update_*`（mock 仓库已改为 `imagist13/bb-studio`）。
+- `cargo clippy -p bb-ai-agent -p bb-app -- -D warnings` 与 `cargo fmt --all -- --check` 通过。
+- `cargo build -p bb-app` 产出 `target/debug/bbcore.exe`，`bbcore --help` 正常。
+- 接口冒烟（全新 data-dir、`--local`）：`/api/agents/management` 返回
+  `agent_type=bbrs`、`name=bbdev`、`native_skills_dirs=[".bbrs/skills"]`；`/api/assistants`
+  含默认助手 `buckyball`；创建会话后 `conversations.type='bbrs'`，临时工作区名为
+  `bbrs-temp-<id>`；直接读库确认 `agent_metadata` 种子行为 `bbrs`/`bbdev`。
+- studio：`tsc --noEmit`、`oxlint`（0 error）、`oxfmt --check`、`check-i18n` 通过；新增
+  v27 迁移单测通过。Electron 窗口未手工点击，接口冒烟代替。
