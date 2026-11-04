@@ -95,6 +95,10 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 **不保留兼容**：用户明确要求“只有 bbrs”——不添加 serde 别名、不双读旧标记、不回退旧会话目录、
 不识别旧 backend 字符串。存量数据由迁移 046 一次性改写。
 
+**存量数据不承诺保留**（开发阶段决策）：046/047/048 与 studio 的 v27 仍然保留，但目的只是让
+**新装**的库在 001 种子行执行后落到 `bbrs` / `bbdev` / `[[BB_*]]`（对全新库属于空操作或仅改种子行），
+不再把“旧库升级后历史会话仍可读”作为验收项；开发机可直接删库重建。
+
 **明确保留**：`IdentityMode::AionPro` / `"aionpro"`（独立的身份/授权模式，不是引擎）、
 `LICENSE`、上游归属说明、bbrs 内刻意保留的 `client_id="aionrs"`（Claude.ai 服务端校验）。
 
@@ -148,7 +152,7 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | bbcore 产物 | `cargo build -p bb-app`，运行 `bbcore --help` |
 | 前端 | `bunx tsc --noEmit`、`bun run lint`、`bun run test`、`node scripts/check-i18n.js` |
 | 端到端 | `BB_BACKEND_LOCAL_BINARY=<bbcore>` 启动 studio：默认助手 buckyball、会话落库 `type=bbrs`、技能/MCP/工具调用 |
-| 迁移回归 | 含旧 `agent_type='aionrs'`、`[[AION_*]]` 标记、团队快照的库升级后全部变为 `bbrs` / `[[BB_*]]` |
+| 迁移 | 全新库跑完全部迁移后种子行为 `agent_type='bbrs'`、`name='bbdev'`；046/047/048 与 studio v27 有单测覆盖（旧数据升级不作为验收项） |
 | 门禁 | `grep` 检查两仓库，白名单外不得出现 `aionui|aion-|AionUi|aionrs`；白名单＝`CHANGELOG`、历史迁移 001/016/038、`aionpro`/`AionPro`、`AionHub`、`OfficeCLI`、上游 wiki/discussions 链接、readme 归属与评测视频、bbrs 内 `client_id="aionrs"` |
 
 ## 6. 风险
