@@ -1238,7 +1238,7 @@ async fn fork_mid_history_resolves_bbrs_turn_anchor() {
     // Rows stamped by the bbrs turn wiring (manager emits BackendTurnBound
     // with the conversation-layer turn id).
     let mut m1 = make_message(&parent.id, "one", 0);
-    m1.backend_turn_id = Some("turn_aion1".into());
+    m1.backend_turn_id = Some("turn_bb1".into());
     let m2 = make_message(&parent.id, "two", 10);
     repo.insert_message(USER_ID, &m1).await.unwrap();
     repo.insert_message(USER_ID, &m2).await.unwrap();
@@ -1246,7 +1246,7 @@ async fn fork_mid_history_resolves_bbrs_turn_anchor() {
     let fork = svc.fork(USER_ID, &parent.id, fork_req(&m1.id)).await.unwrap();
     let spec = fork.extra.get("fork").expect("fork lineage in extra");
     assert_eq!(
-        spec["last_turn_id"], "turn_aion1",
+        spec["last_turn_id"], "turn_bb1",
         "mid-history fork snapshots the resolved bbrs turn anchor"
     );
     assert_eq!(spec["parent_session_id"], parent.id);

@@ -187,15 +187,15 @@ mod tests {
     #[test]
     fn an_install_path_with_spaces_stays_one_argument() {
         // agy word-splits `command` and honours double quotes (verified). An
-        // unquoted path like /Applications/Aion UI.app/... would be split into
+        // unquoted path like /Applications/BB UI.app/... would be split into
         // two arguments and the hook would never run.
         let dir = tempfile::tempdir().unwrap();
-        write_hooks_json(dir.path(), Path::new("/Apps/Aion UI/backend")).unwrap();
+        write_hooks_json(dir.path(), Path::new("/Apps/BB UI/backend")).unwrap();
         let raw = std::fs::read_to_string(dir.path().join(".agents/hooks.json")).unwrap();
         let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(
             v[AntigravityHookConfig::HOOK_NAME]["PreToolUse"][0]["hooks"][0]["command"],
-            "\"/Apps/Aion UI/backend\" antigravity-hook"
+            "\"/Apps/BB UI/backend\" antigravity-hook"
         );
     }
 

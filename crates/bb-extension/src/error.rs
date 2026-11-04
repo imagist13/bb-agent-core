@@ -139,12 +139,12 @@ mod tests {
     #[test]
     fn test_reserved_name_prefix_error_display() {
         let err = ExtensionError::ReservedNamePrefix {
-            name: "aion-test".into(),
-            prefix: "aion-".into(),
+            name: "bb-test".into(),
+            prefix: "bb-".into(),
         };
         assert_eq!(
             err.to_string(),
-            "Extension name 'aion-test' uses reserved prefix 'aion-'"
+            "Extension name 'bb-test' uses reserved prefix 'bb-'"
         );
     }
 

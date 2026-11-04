@@ -489,7 +489,7 @@ fn builtin_troubleshooting_skill_uses_diagnose_cli_not_python_helper() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/builtin-skills/bb-troubleshooting");
     let skill = std::fs::read_to_string(root.join("SKILL.md")).unwrap();
 
-    for forbidden in ["python3", "aion_diag.py", "lsof", "ps -", "curl"] {
+    for forbidden in ["python3", "bb_diag.py", "lsof", "ps -", "curl"] {
         assert!(
             !skill.contains(forbidden),
             "bb-troubleshooting skill must not mention {forbidden}"

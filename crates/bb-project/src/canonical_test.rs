@@ -50,12 +50,12 @@ fn is_deterministic() {
 
 #[test]
 fn casing_folds_per_platform() {
-    let mixed = canonicalize("file:///Users/Me/Aion").unwrap();
-    let lower = canonicalize("file:///users/me/aion").unwrap();
+    let mixed = canonicalize("file:///Users/Me/BB").unwrap();
+    let lower = canonicalize("file:///users/me/bb").unwrap();
     if IGNORE_PATH_CASING {
         // macOS / Windows: same folder.
         assert_eq!(mixed, lower);
-        assert_eq!(mixed.as_str(), "file:///users/me/aion");
+        assert_eq!(mixed.as_str(), "file:///users/me/bb");
     } else {
         // Linux: two distinct folders.
         assert_ne!(mixed, lower);
@@ -88,13 +88,13 @@ fn parse_scheme_accepts_file_rejects_others() {
 
 #[test]
 fn basename_is_final_segment() {
-    let c = canonicalize("file:///Users/me/aion").unwrap();
-    assert_eq!(basename(&c), "aion");
+    let c = canonicalize("file:///Users/me/bb").unwrap();
+    assert_eq!(basename(&c), "bb");
 }
 
 #[test]
 fn fs_path_roundtrips_canonical() {
-    let c = canonicalize("file:///Users/me/aion").unwrap();
+    let c = canonicalize("file:///Users/me/bb").unwrap();
     let p = fs_path(&c).unwrap();
     // Re-deriving the file uri from the path reproduces the canonical string.
     assert_eq!(to_file_uri(&p).unwrap(), c.as_str());
@@ -103,6 +103,6 @@ fn fs_path_roundtrips_canonical() {
 #[test]
 fn to_file_uri_does_not_fold_casing() {
     // to_file_uri is raw capture, not identity: casing is preserved.
-    let uri = to_file_uri(std::path::Path::new("/Users/Me/Aion")).unwrap();
-    assert_eq!(uri, "file:///Users/Me/Aion");
+    let uri = to_file_uri(std::path::Path::new("/Users/Me/BB")).unwrap();
+    assert_eq!(uri, "file:///Users/Me/BB");
 }

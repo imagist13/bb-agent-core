@@ -156,7 +156,7 @@ async fn run_backend_parity(backend: &str, prompt: &str) {
     // Workspace with a known file for a read-only tool call.
     let ws_dir = std::env::temp_dir().join(format!("live-parity-{backend}-{}", bb_common::now_ms()));
     std::fs::create_dir_all(&ws_dir).unwrap();
-    std::fs::write(ws_dir.join("hello.txt"), "AION_PARITY_42\n").unwrap();
+    std::fs::write(ws_dir.join("hello.txt"), "BB_PARITY_42\n").unwrap();
 
     let created = http_json(
         &app,
@@ -1270,7 +1270,7 @@ async fn run_backend_permission_prompt(backend: &str) {
         &format!("/api/conversations/{conv_id}/messages"),
         json!({
             "content": format!(
-                "Run the shell command `echo AION_APPROVED > {}` using your command-execution tool. \
+                "Run the shell command `echo BB_APPROVED > {}` using your command-execution tool. \
                  Then reply with exactly: DONE.",
                 outside.display()
             )
@@ -2104,7 +2104,7 @@ async fn live_codex_full_access_writes_without_approval() {
         &format!("/api/conversations/{conv_id}/messages"),
         json!({
             "content": "Create a file named written_by_agent.txt in this workspace \
-                containing exactly AION_FULL_ACCESS_OK, then reply DONE."
+                containing exactly BB_FULL_ACCESS_OK, then reply DONE."
         }),
     )
     .await;
@@ -2147,7 +2147,7 @@ async fn live_codex_full_access_writes_without_approval() {
     );
     let written = std::fs::read_to_string(&target).unwrap_or_default();
     assert!(
-        written.contains("AION_FULL_ACCESS_OK"),
+        written.contains("BB_FULL_ACCESS_OK"),
         "[full-access] wrote unexpected content: {written:?}"
     );
 }
