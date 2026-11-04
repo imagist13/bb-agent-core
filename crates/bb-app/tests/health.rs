@@ -135,4 +135,3 @@ async fn health_check_has_security_headers() {
         "strict-origin-when-cross-origin"
     );
 }
-

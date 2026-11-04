@@ -1011,19 +1011,15 @@ impl CronService {
 
     async fn require_existing_conversation_scope(&self, user_id: &str, conversation_id: &str) -> Result<(), CronError> {
         if conversation_id.is_empty() {
-            return Err(CronError::Conversation(
-                bb_conversation::ConversationError::NotFound {
-                    id: conversation_id.to_owned(),
-                },
-            ));
+            return Err(CronError::Conversation(bb_conversation::ConversationError::NotFound {
+                id: conversation_id.to_owned(),
+            }));
         }
 
         let Some(row) = self.executor.get_conversation_row(conversation_id).await? else {
-            return Err(CronError::Conversation(
-                bb_conversation::ConversationError::NotFound {
-                    id: conversation_id.to_owned(),
-                },
-            ));
+            return Err(CronError::Conversation(bb_conversation::ConversationError::NotFound {
+                id: conversation_id.to_owned(),
+            }));
         };
 
         if row.user_id != user_id {
@@ -1693,11 +1689,7 @@ impl CronService {
     async fn build_agent_config_from_conversation(
         &self,
         row: &bb_db::models::ConversationRow,
-    ) -> (
-        String,
-        Option<bb_api_types::CronAgentConfigWriteDto>,
-        Option<String>,
-    ) {
+    ) -> (String, Option<bb_api_types::CronAgentConfigWriteDto>, Option<String>) {
         let extra = serde_json::from_str::<serde_json::Value>(&row.extra).unwrap_or_else(|_| serde_json::json!({}));
         let assistant_snapshot = match self.executor.get_assistant_snapshot(&row.id).await {
             Ok(snapshot) => snapshot,

@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use bb_ai_agent::{AgentError, IWorkerTaskManager};
-use bb_api_types::{
-    CreateConversationRequest, ListConversationsQuery, UpdateConversationRequest, WebSocketMessage,
-};
+use bb_api_types::{CreateConversationRequest, ListConversationsQuery, UpdateConversationRequest, WebSocketMessage};
 use bb_common::{AgentKillReason, AgentType, ConversationSource, ConversationStatus, TimestampMs};
 use bb_conversation::skill_resolver::SkillResolver;
 use bb_conversation::{ConversationError, ConversationService};

@@ -5,10 +5,10 @@
 
 mod common;
 
+use axum::http::StatusCode;
 use bb_common::now_ms;
 use bb_db::models::{AssistantSessionRow, AssistantUserRow};
 use bb_db::{IChannelRepository, SqliteChannelRepository};
-use axum::http::StatusCode;
 use serde_json::json;
 use tower::ServiceExt;
 

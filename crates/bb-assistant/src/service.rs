@@ -4327,11 +4327,7 @@ mod tests {
 
     #[tokio::test]
     async fn bootstrap_materializes_generated_assistant_from_unchecked_agent() {
-        let mut unchecked_row = mk_agent_row(
-            "agent-cursor",
-            "cursor",
-            bb_api_types::AgentManagementStatus::Unchecked,
-        );
+        let mut unchecked_row = mk_agent_row("agent-cursor", "cursor", bb_api_types::AgentManagementStatus::Unchecked);
         unchecked_row.last_check_status = None;
         unchecked_row.last_check_kind = None;
         unchecked_row.last_check_at = None;
@@ -4408,10 +4404,7 @@ mod tests {
             .find(|assistant| assistant.id == "bare:agent-snow")
             .expect("installed generated assistant should reappear");
         assert_eq!(assistant.source, AssistantSource::Generated);
-        assert_eq!(
-            assistant.agent_status,
-            bb_api_types::AgentManagementStatus::Unchecked
-        );
+        assert_eq!(assistant.agent_status, bb_api_types::AgentManagementStatus::Unchecked);
     }
 
     #[tokio::test]
@@ -5001,11 +4994,7 @@ mod tests {
 
     #[tokio::test]
     async fn bootstrap_materializes_generated_assistant_from_available_custom_agent() {
-        let mut custom_row = mk_agent_row(
-            "custom-agent-1",
-            "custom",
-            bb_api_types::AgentManagementStatus::Online,
-        );
+        let mut custom_row = mk_agent_row("custom-agent-1", "custom", bb_api_types::AgentManagementStatus::Online);
         custom_row.name = "Custom ACP Agent".into();
         custom_row.agent_source = bb_api_types::AgentSource::Custom;
 
@@ -5034,11 +5023,7 @@ mod tests {
         // `backend` empty (it is an ACP-vendor label). The generated assistant must
         // still expose the concrete agent id so the frontend does not bind it
         // through an overloaded runtime backend label.
-        let mut agent_row = mk_agent_row(
-            "agent-bbrs",
-            "bbrs",
-            bb_api_types::AgentManagementStatus::Online,
-        );
+        let mut agent_row = mk_agent_row("agent-bbrs", "bbrs", bb_api_types::AgentManagementStatus::Online);
         agent_row.backend = None;
         agent_row.agent_type = bb_common::AgentType::Bbrs;
 
@@ -5049,10 +5034,7 @@ mod tests {
         .await;
 
         let list = fx.service.list().await.unwrap();
-        let bare = list
-            .iter()
-            .find(|assistant| assistant.id == "bare:agent-bbrs")
-            .unwrap();
+        let bare = list.iter().find(|assistant| assistant.id == "bare:agent-bbrs").unwrap();
         assert_eq!(bare.agent_id, "agent-bbrs");
     }
 
@@ -5062,11 +5044,7 @@ mod tests {
         // agent row by `agent_type` ("bbrs"), since that row's `backend` is
         // NULL. Matching on `backend` alone left the row unresolved and
         // mislabelled every bbrs assistant as Missing/unavailable.
-        let mut bbrs_row = mk_agent_row(
-            "agent-bbrs",
-            "bbrs",
-            bb_api_types::AgentManagementStatus::Online,
-        );
+        let mut bbrs_row = mk_agent_row("agent-bbrs", "bbrs", bb_api_types::AgentManagementStatus::Online);
         bbrs_row.backend = None;
         bbrs_row.agent_type = bb_common::AgentType::Bbrs;
 
@@ -5097,11 +5075,7 @@ mod tests {
         let fx = fixture_with_options(FixtureOpts {
             builtins: vec![mk_builtin("builtin-office", "Office")],
             agent_rows: vec![
-                mk_agent_row(
-                    "agent-claude",
-                    "claude",
-                    bb_api_types::AgentManagementStatus::Online,
-                ),
+                mk_agent_row("agent-claude", "claude", bb_api_types::AgentManagementStatus::Online),
                 mk_agent_row("agent-codex", "codex", bb_api_types::AgentManagementStatus::Online),
             ],
             ..Default::default()

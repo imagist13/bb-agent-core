@@ -2,10 +2,6 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use bbrs_agent::session::{ForkBoundary, Session, SessionManager};
-use bbrs_config::compat::OpenAiApiMode;
-use bbrs_config::config::{McpServerConfig, TransportType};
-use bbrs_types::message::ImageInputCapability;
 use bb_api_types::{
     BbrsBuildExtra, ForkSpec, ModelImageInputCapability, ModelOpenAiApiMode, ModelSettings, SessionMcpServer,
     SessionMcpTransport, TEAM_MCP_SERVER_NAME, TeamMcpStdioConfig,
@@ -15,6 +11,10 @@ use bb_db::IMcpServerRepository;
 use bb_db::models::McpServerRow;
 use bb_realtime::EventBroadcaster;
 use bb_runtime::ensure_runtime_command_with_reporter;
+use bbrs_agent::session::{ForkBoundary, Session, SessionManager};
+use bbrs_config::compat::OpenAiApiMode;
+use bbrs_config::config::{McpServerConfig, TransportType};
+use bbrs_types::message::ImageInputCapability;
 use serde_json::{Map, Value};
 use tracing::{debug, info, warn};
 
@@ -1012,10 +1012,7 @@ mod tests {
                 .cloned())
         }
 
-        async fn create(
-            &self,
-            _params: bb_db::CreateMcpServerParams<'_>,
-        ) -> Result<McpServerRow, bb_db::DbError> {
+        async fn create(&self, _params: bb_db::CreateMcpServerParams<'_>) -> Result<McpServerRow, bb_db::DbError> {
             unimplemented!("not needed for factory tests")
         }
 
@@ -1050,12 +1047,7 @@ mod tests {
             unimplemented!("not needed for factory tests")
         }
 
-        async fn update_tools(
-            &self,
-            _user_id: &str,
-            _id: &str,
-            _tools: Option<&str>,
-        ) -> Result<(), bb_db::DbError> {
+        async fn update_tools(&self, _user_id: &str, _id: &str, _tools: Option<&str>) -> Result<(), bb_db::DbError> {
             unimplemented!("not needed for factory tests")
         }
     }
@@ -1343,8 +1335,7 @@ mod tests {
             "https://proxy.example.com/v1/chat/completions/",
             "https://api.openai.com/v1/responses",
         ] {
-            let (base_url, compat) =
-                resolve_bbrs_url_and_compat("custom", raw_base_url, "openai", "gpt-5.6-sol", true);
+            let (base_url, compat) = resolve_bbrs_url_and_compat("custom", raw_base_url, "openai", "gpt-5.6-sol", true);
 
             assert!(base_url.as_deref().unwrap().ends_with("/responses"), "{raw_base_url}");
             assert_eq!(compat.openai_api_mode, Some(OpenAiApiMode::Responses), "{raw_base_url}");
@@ -2219,13 +2210,9 @@ mod tests {
         mgr.create("anthropic", "test-model", "/tmp", Some("fork-conv"))
             .expect("existing session for the conversation");
 
-        let session = resolve_build_session(
-            dir.path(),
-            "fork-conv",
-            Some(&head_fork_spec("parent-conv")),
-        )
-        .expect("resume must not error")
-        .expect("existing session returned");
+        let session = resolve_build_session(dir.path(), "fork-conv", Some(&head_fork_spec("parent-conv")))
+            .expect("resume must not error")
+            .expect("existing session returned");
         assert_eq!(session.id, "fork-conv");
         assert!(
             session.forked_from.is_none(),
@@ -2237,8 +2224,7 @@ mod tests {
     #[test]
     fn resolve_build_session_no_session_no_fork_is_fresh() {
         let dir = tempfile::tempdir().unwrap();
-        let resolved = resolve_build_session(dir.path(), "conv", None)
-            .expect("fresh path must not error");
+        let resolved = resolve_build_session(dir.path(), "conv", None).expect("fresh path must not error");
         assert!(resolved.is_none());
     }
 

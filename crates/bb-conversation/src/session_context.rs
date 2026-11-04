@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bb_ai_agent::session_context::{
-    AcpSessionBuildContext, AgentSessionContext, AgentSessionKind, BbrsSessionBuildContext,
-    AntigravitySessionBuildContext, ConversationContext, WorkspaceContext,
+    AcpSessionBuildContext, AgentSessionContext, AgentSessionKind, AntigravitySessionBuildContext,
+    BbrsSessionBuildContext, ConversationContext, WorkspaceContext,
 };
 use bb_ai_agent::shared_kernel::{ConfigKey, ConfigValue, ModeId, ModelId, PersistedSessionState};
 use bb_ai_agent::types::BuildTaskOptions;
@@ -479,11 +479,7 @@ fn build_bbrs_context(
 /// Applies the persisted runtime permission to the rebuild seed, honoring
 /// `default_permission_mode` semantics (spec §7.1/§7.2). Callers must ensure
 /// team-bound sessions never reach here.
-fn apply_runtime_permission_seed(
-    seed: BbrsRuntimePermissionSeed,
-    row: &ConversationRow,
-    config: &mut BbrsBuildExtra,
-) {
+fn apply_runtime_permission_seed(seed: BbrsRuntimePermissionSeed, row: &ConversationRow, config: &mut BbrsBuildExtra) {
     // `fixed` (and any unknown mode): keep the create-time seed
     // (== create-time default_permission_value); never adopt the runtime
     // residue — anti-privilege-escalation gate.
@@ -810,10 +806,8 @@ mod tests {
         let metadata_repo: Arc<dyn IAgentMetadataRepository> =
             Arc::new(SqliteAgentMetadataRepository::new(pool.clone()));
         let acp_session_repo: Arc<dyn IAcpSessionRepository> = Arc::new(SqliteAcpSessionRepository::new(pool));
-        let workspace_root = std::env::temp_dir().join(format!(
-            "aion-session-context-test-{}",
-            bb_common::generate_short_id()
-        ));
+        let workspace_root =
+            std::env::temp_dir().join(format!("aion-session-context-test-{}", bb_common::generate_short_id()));
         TestRepos {
             workspace_root,
             metadata_repo,

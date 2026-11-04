@@ -4,9 +4,9 @@
 
 mod common;
 
-use bb_ai_agent::{RuntimeTokenScope, TEAM_RUNTIME_TOKEN_SESSION_GENERATION};
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use bb_ai_agent::{RuntimeTokenScope, TEAM_RUNTIME_TOKEN_SESSION_GENERATION};
 use common::{body_json, build_app};
 use tower::ServiceExt;
 

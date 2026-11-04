@@ -541,9 +541,7 @@ mod tests {
     use crate::types::{ActionContext, MessageContentType, PluginType, UnifiedMessageContent, UnifiedUser};
     use bb_api_types::WebSocketMessage;
     use bb_common::{TimestampMs, now_ms};
-    use bb_db::models::{
-        AssistantSessionRow, AssistantUserRow, ChannelPluginRow, ClientPreference, PairingCodeRow,
-    };
+    use bb_db::models::{AssistantSessionRow, AssistantUserRow, ChannelPluginRow, ClientPreference, PairingCodeRow};
     use bb_db::{DbError, IChannelRepository, IClientPreferenceRepository, UpdatePluginStatusParams};
     use bb_realtime::EventBroadcaster;
     use std::collections::HashMap;

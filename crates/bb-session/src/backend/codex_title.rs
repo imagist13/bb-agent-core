@@ -229,11 +229,7 @@ impl SpawnedTitleIo {
 #[async_trait::async_trait]
 impl TitleIoSource for SpawnedTitleIo {
     async fn open(&self) -> Option<Box<dyn AgentIo>> {
-        match self
-            .spawner
-            .spawn(self.command.clone(), &[], "bb-session-title")
-            .await
-        {
+        match self.spawner.spawn(self.command.clone(), &[], "bb-session-title").await {
             Ok(proc) => Some(Box::new(crate::adapter::ManagedProcessIo::new(proc))),
             Err(e) => {
                 tracing::warn!(error = %e, "codex title process spawn failed");

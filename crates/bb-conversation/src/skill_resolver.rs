@@ -9,8 +9,8 @@ pub use bb_extension::ResolvedAgentSkill;
 // Frontmatter stripping lives in `bb-extension` so this channel and the
 // `bbcore skills show` command return byte-identical bodies. A local copy is
 // how the two would quietly drift.
-use bb_extension::skill_service::extract_skill_body;
 use async_trait::async_trait;
+use bb_extension::skill_service::extract_skill_body;
 use tracing::warn;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -191,8 +191,7 @@ impl SkillResolver for ExtensionSkillResolver {
     }
 
     async fn remove_skill_view(&self, user_id: &str, conversation_id: &str) {
-        if let Err(e) = bb_extension::skill_view::remove_view(&self.paths.data_dir, user_id, conversation_id).await
-        {
+        if let Err(e) = bb_extension::skill_view::remove_view(&self.paths.data_dir, user_id, conversation_id).await {
             tracing::warn!(
                 user_id = %user_id,
                 conversation_id = %conversation_id,

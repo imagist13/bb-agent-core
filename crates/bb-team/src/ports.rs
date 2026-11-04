@@ -3,9 +3,9 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use bb_api_types::{ConversationRuntimeSummary, TeamRunTargetRole};
 use bb_common::ResolvedBackendCapabilities;
-use async_trait::async_trait;
 
 use crate::error::TeamError;
 

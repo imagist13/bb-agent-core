@@ -1105,10 +1105,7 @@ fn builtin_config_skills_use_config_cli_not_python_or_cron_helper() {
         "\"$BB_HELPER_BIN\" config cron jobs",
         "\"$BB_HELPER_BIN\" config skills external-paths",
     ] {
-        assert!(
-            bb_config.contains(command),
-            "bb-config skill must document {command}"
-        );
+        assert!(bb_config.contains(command), "bb-config skill must document {command}");
     }
 
     assert!(!cron.contains("cron-helper"));

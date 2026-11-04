@@ -1,7 +1,7 @@
 mod common;
 
-use bb_db::{IConversationRepository, MessagePageDirection, MessagePageParams};
 use axum::http::StatusCode;
+use bb_db::{IConversationRepository, MessagePageDirection, MessagePageParams};
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
 use tower::ServiceExt;
@@ -393,8 +393,7 @@ async fn tc6c_create_team_rejects_missing_workspace_path() {
     let (mut app, services) = build_app().await;
     let (token, csrf) = setup_and_login(&mut app, &services, "admin", "StrongP@ss1").await;
     ensure_default_team_assistant(&mut app, &services, &token, &csrf).await;
-    let missing_workspace =
-        std::env::temp_dir().join(format!("bb-team-missing-{}", bb_common::generate_short_id()));
+    let missing_workspace = std::env::temp_dir().join(format!("bb-team-missing-{}", bb_common::generate_short_id()));
 
     let body = json!({
         "name": "Alpha",

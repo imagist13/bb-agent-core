@@ -218,6 +218,7 @@ fn is_bridge_launched_row(row: &bb_db::AgentMetadataRow) -> bool {
 }
 
 fn is_internal_bbrs_row(row: &bb_db::AgentMetadataRow) -> bool {
-    row.agent_type.eq_ignore_ascii_case(bb_common::constants::BBRS_RUNTIME_BACKEND)
+    row.agent_type
+        .eq_ignore_ascii_case(bb_common::constants::BBRS_RUNTIME_BACKEND)
         && row.agent_source.eq_ignore_ascii_case("internal")
 }

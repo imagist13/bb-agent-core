@@ -1,7 +1,5 @@
 use super::*;
-use bb_db::{
-    IAgentMetadataRepository, SqliteAgentMetadataRepository, UpsertAgentMetadataParams, init_database_memory,
-};
+use bb_db::{IAgentMetadataRepository, SqliteAgentMetadataRepository, UpsertAgentMetadataParams, init_database_memory};
 use std::sync::Arc;
 
 #[tokio::test]

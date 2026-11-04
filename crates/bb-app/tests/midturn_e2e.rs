@@ -94,8 +94,7 @@ async fn build_midturn_app(supports_midturn: bool) -> MidturnRig {
     let factory: std::sync::Arc<
         dyn Fn(
                 bb_ai_agent::types::BuildTaskOptions,
-            )
-                -> futures_util::future::BoxFuture<'static, Result<AgentInstance, bb_ai_agent::AgentError>>
+            ) -> futures_util::future::BoxFuture<'static, Result<AgentInstance, bb_ai_agent::AgentError>>
             + Send
             + Sync,
     > = std::sync::Arc::new(move |opts| {

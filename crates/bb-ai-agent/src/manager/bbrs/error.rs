@@ -1,8 +1,8 @@
-use bbrs_agent::error::AgentError as BbrsAgentError;
-use bbrs_providers::ProviderError;
 use bb_api_types::{
     AgentErrorCode, AgentErrorOwnership, AgentErrorResolution, AgentErrorResolutionKind, AgentErrorResolutionTarget,
 };
+use bbrs_agent::error::AgentError as BbrsAgentError;
+use bbrs_providers::ProviderError;
 
 use crate::protocol::send_error::AgentSendError;
 
@@ -69,9 +69,7 @@ pub(super) fn bbrs_runtime_error_summary(error: &BbrsAgentError) -> BbrsRuntimeE
         BbrsAgentError::Provider(ProviderError::PromptTooLong(_)) => {
             BbrsRuntimeErrorSummary::new("provider", Some("context_too_large"))
         }
-        BbrsAgentError::Provider(ProviderError::Parse(_)) => {
-            BbrsRuntimeErrorSummary::new("provider", Some("parse"))
-        }
+        BbrsAgentError::Provider(ProviderError::Parse(_)) => BbrsRuntimeErrorSummary::new("provider", Some("parse")),
         BbrsAgentError::ToolCallFailures { count, limit } => BbrsRuntimeErrorSummary {
             kind: "tool_call_failures",
             provider_error_class: None,

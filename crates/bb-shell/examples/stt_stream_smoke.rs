@@ -3,9 +3,7 @@
 //!   STT_SMOKE_API_KEY=sk-... STT_SMOKE_MODEL=gpt-4o-mini-transcribe \
 //!   cargo run -p bb-shell --example stt_stream_smoke -- /path/to/pcm16-24k-mono.wav
 
-use bb_api_types::{
-    DeepgramSpeechToTextConfig, OpenAISpeechToTextConfig, SpeechToTextConfig, SpeechToTextProvider,
-};
+use bb_api_types::{DeepgramSpeechToTextConfig, OpenAISpeechToTextConfig, SpeechToTextConfig, SpeechToTextProvider};
 use bb_shell::{ProviderUpstreamFactory, UpstreamEvent, UpstreamFactory};
 use std::time::Duration;
 

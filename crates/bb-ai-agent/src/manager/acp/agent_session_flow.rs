@@ -1579,10 +1579,7 @@ mod tests {
         let pdf = dir.join("doc.pdf");
         std::fs::write(&pdf, b"fakepdf").unwrap();
         let pdf = pdf.to_string_lossy().into_owned();
-        let content = format!(
-            "look\n\n{}\n{img}\n{pdf}",
-            bb_common::constants::BB_FILES_MARKER
-        );
+        let content = format!("look\n\n{}\n{img}\n{pdf}", bb_common::constants::BB_FILES_MARKER);
         let data = SendMessageData {
             content,
             msg_id: "m2".into(),
@@ -1603,10 +1600,7 @@ mod tests {
                 // hand the agent a file to open.
                 assert_eq!(
                     text.text,
-                    format!(
-                        "look\n\n{}\n{img}\n{pdf}",
-                        bb_common::constants::BB_FILES_MARKER
-                    )
+                    format!("look\n\n{}\n{img}\n{pdf}", bb_common::constants::BB_FILES_MARKER)
                 );
             }
             other => panic!("expected text block, got {other:?}"),

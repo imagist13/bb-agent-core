@@ -108,10 +108,7 @@ fn resolve_scan_paths_inner(
 
         // 3. AppData directory (platform-specific).
         if let Some(data_dir) = dirs::data_dir() {
-            push(
-                data_dir.join("bb").join(EXTENSIONS_DIR_NAME),
-                ExtensionSource::Appdata,
-            );
+            push(data_dir.join("bb").join(EXTENSIONS_DIR_NAME), ExtensionSource::Appdata);
         }
     }
 
@@ -344,13 +341,7 @@ mod tests {
     }
 
     /// Helper: create a manifest with optional engine and apiVersion fields.
-    fn write_manifest_full(
-        dir: &Path,
-        name: &str,
-        version: &str,
-        engine_bb: Option<&str>,
-        api_version: Option<&str>,
-    ) {
+    fn write_manifest_full(dir: &Path, name: &str, version: &str, engine_bb: Option<&str>, api_version: Option<&str>) {
         let mut manifest = serde_json::json!({
             "name": name,
             "version": version,

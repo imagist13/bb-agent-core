@@ -16,9 +16,7 @@ use bb_channel::types::{
     BotInfo, OutgoingMessageType, PluginConfig, PluginCredentials, PluginStatus, PluginType, UnifiedOutgoingMessage,
 };
 use bb_common::decrypt_string;
-use bb_db::{
-    IChannelRepository, IUserRepository, SqliteChannelRepository, SqliteUserRepository, init_database_memory,
-};
+use bb_db::{IChannelRepository, IUserRepository, SqliteChannelRepository, SqliteUserRepository, init_database_memory};
 use bb_realtime::EventBroadcaster;
 use tokio::sync::mpsc;
 

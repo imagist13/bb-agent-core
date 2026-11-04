@@ -5,9 +5,9 @@
 
 use std::sync::Arc;
 
-use bb_realtime::BroadcastEventBus;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use bb_realtime::BroadcastEventBus;
 use http_body_util::BodyExt;
 use serde_json::json;
 use tower::ServiceExt;

@@ -12,9 +12,9 @@
 
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use bb_common::OnConversationDelete;
 use bb_db::{IUserOrderStore, OrderItemRef, OrderItemType};
-use async_trait::async_trait;
 
 /// `OnConversationDelete` hook that drops a deleted conversation's `user_order`
 /// rows across all scenes. Registered on `ConversationService` via

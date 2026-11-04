@@ -473,8 +473,7 @@ mod tests {
         // the owning user instead of dropping it (multi-account isolation #669).
         assert_eq!(events[0].data["user_id"], "user-1");
 
-        let payload: bb_api_types::TeamSlotWorkChangedPayload =
-            serde_json::from_value(events[0].data.clone()).unwrap();
+        let payload: bb_api_types::TeamSlotWorkChangedPayload = serde_json::from_value(events[0].data.clone()).unwrap();
         assert_eq!(payload.team_id, "team-1");
         assert_eq!(payload.slot_work.slot_id, "lead-1");
         assert_eq!(payload.slot_work.state, bb_api_types::TeamSlotWorkState::Idle);

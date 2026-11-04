@@ -8,12 +8,12 @@
 
 use std::sync::Arc;
 
-use bb_common::ApiError;
-use bb_db::{Database, IProjectStore, SqliteProjectStore, init_database_memory};
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::response::IntoResponse;
+use bb_common::ApiError;
+use bb_db::{Database, IProjectStore, SqliteProjectStore, init_database_memory};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -42,13 +42,12 @@ async fn setup() -> (Router, String, String, TempDir, Database) {
 
     // Handlers extract `Extension<CurrentUser>`; production wiring injects it
     // via the auth middleware — tests inject the seeded default user directly.
-    let router =
-        project_routes(ProjectRouterState { project: service }).layer(axum::Extension(bb_auth::CurrentUser {
-            id: "system_default_user".to_owned(),
-            username: "admin".to_owned(),
-            user_type: bb_db::UserType::Local,
-            status: bb_db::UserStatus::Active,
-        }));
+    let router = project_routes(ProjectRouterState { project: service }).layer(axum::Extension(bb_auth::CurrentUser {
+        id: "system_default_user".to_owned(),
+        username: "admin".to_owned(),
+        user_type: bb_db::UserType::Local,
+        status: bb_db::UserStatus::Active,
+    }));
     (router, project_id, workspace_pe_id, dir, db)
 }
 

@@ -414,12 +414,7 @@ async fn open_system_file(
     let Json(req) = body.map_err(ApiError::from)?;
     let abs = state
         .project
-        .resolve_chat_file_ref(
-            &user.id,
-            &req.file,
-            &content_upload_root(),
-            bb_project::FileOp::Read,
-        )
+        .resolve_chat_file_ref(&user.id, &req.file, &content_upload_root(), bb_project::FileOp::Read)
         .await
         .map_err(chat_file_resolve_error)?;
     state.system_opener.open(&abs).await?;
@@ -459,12 +454,7 @@ async fn read_content(
     let Json(req) = body.map_err(ApiError::from)?;
     let abs = state
         .project
-        .resolve_chat_file_ref(
-            &user.id,
-            &req.file,
-            &content_upload_root(),
-            bb_project::FileOp::Read,
-        )
+        .resolve_chat_file_ref(&user.id, &req.file, &content_upload_root(), bb_project::FileOp::Read)
         .await
         .map_err(chat_file_resolve_error)?;
     let content = state
@@ -488,12 +478,7 @@ async fn write_content(
     let Json(req) = body.map_err(ApiError::from)?;
     let abs = state
         .project
-        .resolve_chat_file_ref(
-            &user.id,
-            &req.file,
-            &content_upload_root(),
-            bb_project::FileOp::Write,
-        )
+        .resolve_chat_file_ref(&user.id, &req.file, &content_upload_root(), bb_project::FileOp::Write)
         .await
         .map_err(chat_file_resolve_error)?;
     let path = Path::new(&abs);
@@ -523,12 +508,7 @@ async fn content_metadata(
     let Json(req) = body.map_err(ApiError::from)?;
     let abs = state
         .project
-        .resolve_chat_file_ref(
-            &user.id,
-            &req.file,
-            &content_upload_root(),
-            bb_project::FileOp::Read,
-        )
+        .resolve_chat_file_ref(&user.id, &req.file, &content_upload_root(), bb_project::FileOp::Read)
         .await
         .map_err(chat_file_resolve_error)?;
     let meta = state.file_service.resolved_metadata(Path::new(&abs)).await?;
@@ -555,12 +535,7 @@ async fn stream_file(
         .map_err(|m| ApiError::BadRequest(m.to_owned()))?;
     let abs = state
         .project
-        .resolve_chat_file_ref(
-            &user.id,
-            &file_ref,
-            &content_upload_root(),
-            bb_project::FileOp::Read,
-        )
+        .resolve_chat_file_ref(&user.id, &file_ref, &content_upload_root(), bb_project::FileOp::Read)
         .await
         .map_err(chat_file_resolve_error)?;
     // ServeFile owns Range/If-Range/Content-Type; the path is already

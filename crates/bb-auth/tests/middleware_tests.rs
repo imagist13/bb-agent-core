@@ -591,10 +591,7 @@ fn t13_1_authorization_header_takes_priority() {
     let mut headers = axum::http::HeaderMap::new();
     headers.insert(header::AUTHORIZATION, "Bearer header_tok".parse().unwrap());
     headers.insert(header::COOKIE, "bb-session=cookie_tok".parse().unwrap());
-    assert_eq!(
-        bb_auth::extract_token_from_headers(&headers),
-        Some("header_tok".into())
-    );
+    assert_eq!(bb_auth::extract_token_from_headers(&headers), Some("header_tok".into()));
 }
 
 #[test]

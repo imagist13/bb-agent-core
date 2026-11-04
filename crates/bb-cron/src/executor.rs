@@ -2461,11 +2461,7 @@ mod tests {
             ) -> Result<AgentInstance, bb_ai_agent::AgentError> {
                 Err(bb_ai_agent::AgentError::internal("stub"))
             }
-            fn kill(
-                &self,
-                _: &str,
-                _: Option<bb_common::AgentKillReason>,
-            ) -> Result<(), bb_ai_agent::AgentError> {
+            fn kill(&self, _: &str, _: Option<bb_common::AgentKillReason>) -> Result<(), bb_ai_agent::AgentError> {
                 Ok(())
             }
             fn kill_and_wait(
@@ -3062,11 +3058,7 @@ mod tests {
             Ok(())
         }
 
-        async fn delete_messages_by_conversation(
-            &self,
-            _user_id: &str,
-            _conv_id: &str,
-        ) -> Result<(), bb_db::DbError> {
+        async fn delete_messages_by_conversation(&self, _user_id: &str, _conv_id: &str) -> Result<(), bb_db::DbError> {
             Ok(())
         }
 
@@ -3288,11 +3280,7 @@ mod tests {
             Ok(())
         }
 
-        async fn delete_messages_by_conversation(
-            &self,
-            _user_id: &str,
-            _conv_id: &str,
-        ) -> Result<(), bb_db::DbError> {
+        async fn delete_messages_by_conversation(&self, _user_id: &str, _conv_id: &str) -> Result<(), bb_db::DbError> {
             Ok(())
         }
 
@@ -3567,12 +3555,7 @@ mod tests {
         async fn set_enabled(&self, _id: &str, _enabled: bool) -> Result<bool, bb_db::DbError> {
             Ok(false)
         }
-        async fn set_enabled_for_user(
-            &self,
-            _user_id: &str,
-            id: &str,
-            enabled: bool,
-        ) -> Result<bool, bb_db::DbError> {
+        async fn set_enabled_for_user(&self, _user_id: &str, id: &str, enabled: bool) -> Result<bool, bb_db::DbError> {
             self.set_enabled(id, enabled).await
         }
         async fn delete(&self, _id: &str) -> Result<bool, bb_db::DbError> {

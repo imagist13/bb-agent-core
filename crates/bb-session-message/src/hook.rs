@@ -9,8 +9,8 @@
 
 use std::sync::Arc;
 
-use bb_common::{OnConversationTurnCancelled, TurnCancelCause};
 use async_trait::async_trait;
+use bb_common::{OnConversationTurnCancelled, TurnCancelCause};
 use tracing::{debug, info};
 
 use crate::queue::DeliveryQueue;

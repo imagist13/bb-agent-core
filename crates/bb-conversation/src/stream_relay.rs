@@ -1489,9 +1489,7 @@ mod tests {
     #[tokio::test]
     async fn workflow_progress_does_not_split_the_streaming_reply() {
         use bb_ai_agent::protocol::events::tool_call::{ToolGroupEntry, ToolGroupStatus};
-        use bb_ai_agent::protocol::events::{
-            TextEventData, ToolCallEventData, ToolCallStatus, WorkflowProgressData,
-        };
+        use bb_ai_agent::protocol::events::{TextEventData, ToolCallEventData, ToolCallStatus, WorkflowProgressData};
 
         async fn run_with(interruption: AgentStreamEvent) -> (Vec<MessageRow>, Vec<serde_json::Value>) {
             let repo = Arc::new(RecordingRepo::new());
@@ -2071,15 +2069,13 @@ mod tests {
 
         let rx = tx.subscribe();
 
-        tx.send(AgentStreamEvent::Tips(
-            bb_ai_agent::protocol::events::TipsEventData {
-                content: String::new(),
-                tip_type: bb_ai_agent::protocol::events::TipType::Warning,
-                code: Some("ACP_EMPTY_TURN".into()),
-                params: None,
-                supersedes_key: None,
-            },
-        ))
+        tx.send(AgentStreamEvent::Tips(bb_ai_agent::protocol::events::TipsEventData {
+            content: String::new(),
+            tip_type: bb_ai_agent::protocol::events::TipType::Warning,
+            code: Some("ACP_EMPTY_TURN".into()),
+            params: None,
+            supersedes_key: None,
+        }))
         .unwrap();
         tx.send(AgentStreamEvent::Finish(FinishEventData::default())).unwrap();
 

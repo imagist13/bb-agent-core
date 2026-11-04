@@ -5,12 +5,7 @@ use std::process::ExitCode;
 
 use serde_json::{Value, json};
 
-const RUNTIME_ENV: [&str; 4] = [
-    "BB_HELPER_BIN",
-    "BB_BASE_URL",
-    "BB_CONVERSATION_ID",
-    "BB_USER_ID",
-];
+const RUNTIME_ENV: [&str; 4] = ["BB_HELPER_BIN", "BB_BASE_URL", "BB_CONVERSATION_ID", "BB_USER_ID"];
 
 pub(crate) fn run_capabilities() -> ExitCode {
     match print_envelope(data()) {

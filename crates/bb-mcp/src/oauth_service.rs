@@ -714,18 +714,11 @@ mod tests {
 
     #[async_trait::async_trait]
     impl IOAuthTokenRepository for MockTokenRepo {
-        async fn get_by_url(
-            &self,
-            _: &str,
-            _: &str,
-        ) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
+        async fn get_by_url(&self, _: &str, _: &str) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
             Ok(None)
         }
 
-        async fn upsert(
-            &self,
-            _: UpsertOAuthTokenParams<'_>,
-        ) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
+        async fn upsert(&self, _: UpsertOAuthTokenParams<'_>) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
             unimplemented!()
         }
 
@@ -742,25 +735,16 @@ mod tests {
 
     #[async_trait::async_trait]
     impl IOAuthTokenRepository for IdempotentDeleteRepo {
-        async fn get_by_url(
-            &self,
-            _: &str,
-            _: &str,
-        ) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
+        async fn get_by_url(&self, _: &str, _: &str) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
             Ok(None)
         }
 
-        async fn upsert(
-            &self,
-            _: UpsertOAuthTokenParams<'_>,
-        ) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
+        async fn upsert(&self, _: UpsertOAuthTokenParams<'_>) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
             unimplemented!()
         }
 
         async fn delete(&self, _: &str, url: &str) -> Result<(), bb_db::DbError> {
-            Err(bb_db::DbError::NotFound(format!(
-                "OAuth token for '{url}' not found"
-            )))
+            Err(bb_db::DbError::NotFound(format!("OAuth token for '{url}' not found")))
         }
 
         async fn list_authenticated_urls(&self, _: &str) -> Result<Vec<String>, bb_db::DbError> {
@@ -772,11 +756,7 @@ mod tests {
 
     #[async_trait::async_trait]
     impl IOAuthTokenRepository for ValidTokenRepo {
-        async fn get_by_url(
-            &self,
-            _: &str,
-            _: &str,
-        ) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
+        async fn get_by_url(&self, _: &str, _: &str) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
             Ok(Some(bb_db::models::OAuthTokenRow {
                 user_id: TEST_USER_ID.to_string(),
                 server_url: "https://example.com".to_string(),
@@ -789,10 +769,7 @@ mod tests {
             }))
         }
 
-        async fn upsert(
-            &self,
-            _: UpsertOAuthTokenParams<'_>,
-        ) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
+        async fn upsert(&self, _: UpsertOAuthTokenParams<'_>) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
             unimplemented!()
         }
 
@@ -809,11 +786,7 @@ mod tests {
 
     #[async_trait::async_trait]
     impl IOAuthTokenRepository for ExpiredTokenRepo {
-        async fn get_by_url(
-            &self,
-            _: &str,
-            _: &str,
-        ) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
+        async fn get_by_url(&self, _: &str, _: &str) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
             Ok(Some(bb_db::models::OAuthTokenRow {
                 user_id: TEST_USER_ID.to_string(),
                 server_url: "https://example.com".to_string(),
@@ -826,10 +799,7 @@ mod tests {
             }))
         }
 
-        async fn upsert(
-            &self,
-            _: UpsertOAuthTokenParams<'_>,
-        ) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
+        async fn upsert(&self, _: UpsertOAuthTokenParams<'_>) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
             unimplemented!()
         }
 
@@ -846,11 +816,7 @@ mod tests {
 
     #[async_trait::async_trait]
     impl IOAuthTokenRepository for NoExpiryTokenRepo {
-        async fn get_by_url(
-            &self,
-            _: &str,
-            _: &str,
-        ) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
+        async fn get_by_url(&self, _: &str, _: &str) -> Result<Option<bb_db::models::OAuthTokenRow>, bb_db::DbError> {
             Ok(Some(bb_db::models::OAuthTokenRow {
                 user_id: TEST_USER_ID.to_string(),
                 server_url: "https://example.com".to_string(),
@@ -863,10 +829,7 @@ mod tests {
             }))
         }
 
-        async fn upsert(
-            &self,
-            _: UpsertOAuthTokenParams<'_>,
-        ) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
+        async fn upsert(&self, _: UpsertOAuthTokenParams<'_>) -> Result<bb_db::models::OAuthTokenRow, bb_db::DbError> {
             unimplemented!()
         }
 

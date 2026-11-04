@@ -27,13 +27,7 @@ async fn create_conversation(app: &mut axum::Router, token: &str, csrf: &str, na
     json["data"]["id"].as_str().unwrap().to_owned()
 }
 
-async fn insert_message(
-    services: &bb_app::AppServices,
-    conv_id: &str,
-    msg_id: &str,
-    content: &str,
-    created_at: i64,
-) {
+async fn insert_message(services: &bb_app::AppServices, conv_id: &str, msg_id: &str, content: &str, created_at: i64) {
     let repo = bb_db::SqliteConversationRepository::new(services.database.pool().clone());
     let user_id = repo.owner_user_id(conv_id).await.unwrap().unwrap();
     let msg = bb_db::models::MessageRow {

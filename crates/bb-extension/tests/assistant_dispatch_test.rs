@@ -8,6 +8,9 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use axum::Extension;
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
 use bb_api_types::{ApiResponse, AssistantSource, SkillImportLimitsResponse};
 use bb_auth::CurrentUser;
 use bb_db::{UserStatus, UserType};
@@ -16,9 +19,6 @@ use bb_extension::error::ExtensionError;
 use bb_extension::external_paths::ExternalPathsManager;
 use bb_extension::skill_routes::{SkillRouterState, skill_routes};
 use bb_extension::skill_service::SkillPaths;
-use axum::Extension;
-use axum::body::Body;
-use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 

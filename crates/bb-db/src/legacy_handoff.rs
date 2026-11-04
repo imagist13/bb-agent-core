@@ -152,11 +152,7 @@ mod tests {
         // of future migration-002 edits has an explicit contract decision
         // point instead of a hidden assumption.
         let documented_non_contract_reads = [
-            (
-                "conversations",
-                "source",
-                "BBUI v8 baseline before v23-v26 issue path",
-            ),
+            ("conversations", "source", "BBUI v8 baseline before v23-v26 issue path"),
             (
                 "conversations",
                 "channel_chat_id",

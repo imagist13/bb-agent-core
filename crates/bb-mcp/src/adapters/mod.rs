@@ -1,5 +1,5 @@
-mod bbrs;
 mod bb;
+mod bbrs;
 mod claude;
 mod cli_helpers;
 mod codebuddy;
@@ -8,8 +8,8 @@ mod gemini;
 mod opencode;
 mod qwen;
 
-pub use bbrs::BbrsAdapter;
 pub use bb::BbAdapter;
+pub use bbrs::BbrsAdapter;
 pub use claude::ClaudeAdapter;
 pub use codebuddy::CodeBuddyAdapter;
 pub use codex::CodexAdapter;

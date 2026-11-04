@@ -217,10 +217,7 @@ mod tests {
                 .find(|row| row.user_id == user_id && row.name == name)
                 .cloned())
         }
-        async fn create(
-            &self,
-            _params: bb_db::CreateMcpServerParams<'_>,
-        ) -> Result<McpServerRow, bb_db::DbError> {
+        async fn create(&self, _params: bb_db::CreateMcpServerParams<'_>) -> Result<McpServerRow, bb_db::DbError> {
             unimplemented!("not needed")
         }
         async fn update(
@@ -250,12 +247,7 @@ mod tests {
         ) -> Result<(), bb_db::DbError> {
             unimplemented!("not needed")
         }
-        async fn update_tools(
-            &self,
-            _user_id: &str,
-            _id: &str,
-            _tools: Option<&str>,
-        ) -> Result<(), bb_db::DbError> {
+        async fn update_tools(&self, _user_id: &str, _id: &str, _tools: Option<&str>) -> Result<(), bb_db::DbError> {
             unimplemented!("not needed")
         }
     }

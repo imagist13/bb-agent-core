@@ -107,15 +107,7 @@ async fn inherits_workspace_type_and_legacy_triple_when_the_caller_has_no_snapsh
 async fn inherits_the_assistant_snapshot_and_the_bbrs_model_verbatim() {
     let (svc, _broadcaster, repo, definition_repo, _overlay_repo, _preference_repo) =
         make_service_with_mock_task_manager_and_assistant_support(Arc::new(MockTaskManager::new())).await;
-    upsert_test_assistant_definition(
-        &definition_repo,
-        "def-bbrs",
-        "asst-bbrs",
-        "632f31d2",
-        "auto",
-        "auto",
-    )
-    .await;
+    upsert_test_assistant_definition(&definition_repo, "def-bbrs", "asst-bbrs", "632f31d2", "auto", "auto").await;
     let workspace = ensure_test_workspace_path();
     let caller_model = json!({ "provider_id": "prov-1", "model": "model-a", "use_model": "model-a" }).to_string();
     insert_caller(

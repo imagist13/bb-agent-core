@@ -14,16 +14,16 @@
 //! hanging a `/api/conversations/*` path here would make
 //! `bb-conversation/src/routes.rs`'s route list misleading.
 
+use axum::extract::{Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::routing::{get, post};
+use axum::{Extension, Json, Router};
 use bb_ai_agent::{RuntimeTokenScope, TEAM_RUNTIME_TOKEN_SESSION_GENERATION};
 use bb_api_types::{
     ApiResponse, SessionCliEnvelope, SessionMentionableQuery, SessionMentionableResponse, SessionSendMessageRequest,
     SessionSendMessageResponse, SessionToolErrorCode, SessionToolErrorPayload,
 };
 use bb_auth::CurrentUser;
-use axum::extract::{Query, State};
-use axum::http::{HeaderMap, StatusCode};
-use axum::routing::{get, post};
-use axum::{Extension, Json, Router};
 
 use crate::error::SessionMessageError;
 use crate::state::SessionMessageRouterState;

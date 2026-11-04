@@ -390,6 +390,7 @@ impl ITeamRepository for MockTeamRepo {
 pub(crate) mod workspace_harness {
     use std::sync::{Arc, Mutex};
 
+    use async_trait::async_trait;
     use bb_ai_agent::{AgentError, IWorkerTaskManager};
     use bb_api_types::{
         AcpConfigOptionDto, AcpConfigSelectOptionDto, ConfigOptionConfirmation, CreateTeamRequest,
@@ -409,7 +410,6 @@ pub(crate) mod workspace_harness {
         UpdateTeamParams,
     };
     use bb_realtime::EventBroadcaster;
-    use async_trait::async_trait;
 
     use crate::ports::{
         AgentTurnCancellationPort, AgentTurnExecutionError, AgentTurnExecutionPort, AgentTurnOutcome, AgentTurnRequest,
@@ -695,11 +695,7 @@ pub(crate) mod workspace_harness {
             Ok(())
         }
 
-        async fn write_message(
-            &self,
-            _user_id: &str,
-            row: &bb_db::models::MailboxMessageRow,
-        ) -> Result<(), DbError> {
+        async fn write_message(&self, _user_id: &str, row: &bb_db::models::MailboxMessageRow) -> Result<(), DbError> {
             self.messages.lock().unwrap().push(row.clone());
             Ok(())
         }
@@ -816,10 +812,7 @@ pub(crate) mod workspace_harness {
             Ok(vec![])
         }
 
-        async fn list_messages_by_ids(
-            &self,
-            ids: &[String],
-        ) -> Result<Vec<bb_db::models::MailboxMessageRow>, DbError> {
+        async fn list_messages_by_ids(&self, ids: &[String]) -> Result<Vec<bb_db::models::MailboxMessageRow>, DbError> {
             Ok(self
                 .messages
                 .lock()
@@ -919,10 +912,8 @@ pub(crate) mod workspace_harness {
         fn new(repo: Arc<MockConversationRepo>) -> Self {
             Self {
                 repo,
-                workspace_root: std::env::temp_dir().join(format!(
-                    "bb-team-workspace-harness-{}",
-                    bb_common::generate_id()
-                )),
+                workspace_root: std::env::temp_dir()
+                    .join(format!("bb-team-workspace-harness-{}", bb_common::generate_id())),
             }
         }
     }
@@ -1656,10 +1647,7 @@ pub(crate) mod workspace_harness {
             Ok(None)
         }
 
-        async fn create(
-            &self,
-            _params: bb_db::CreateProviderParams<'_>,
-        ) -> Result<bb_db::models::Provider, DbError> {
+        async fn create(&self, _params: bb_db::CreateProviderParams<'_>) -> Result<bb_db::models::Provider, DbError> {
             Err(DbError::NotFound("not implemented".into()))
         }
 

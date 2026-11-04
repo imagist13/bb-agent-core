@@ -63,11 +63,7 @@ impl BuildTaskOptions {
         self.context.runtime_env.retain(|(key, _)| {
             !matches!(
                 key.as_str(),
-                BB_USER_ID_ENV
-                    | BB_CONVERSATION_ID_ENV
-                    | BB_HELPER_BIN_ENV
-                    | BB_BASE_URL_ENV
-                    | BB_RUNTIME_TOKEN_ENV
+                BB_USER_ID_ENV | BB_CONVERSATION_ID_ENV | BB_HELPER_BIN_ENV | BB_BASE_URL_ENV | BB_RUNTIME_TOKEN_ENV
             )
         });
         self.context
@@ -251,10 +247,12 @@ mod tests {
                 .runtime_env
                 .contains(&(BB_CONVERSATION_ID_ENV.to_owned(), "conv-1".to_owned()))
         );
-        assert!(options.context.runtime_env.contains(&(
-            BB_HELPER_BIN_ENV.to_owned(),
-            "/Applications/BBUI/bbcore".to_owned()
-        )));
+        assert!(
+            options
+                .context
+                .runtime_env
+                .contains(&(BB_HELPER_BIN_ENV.to_owned(), "/Applications/BBUI/bbcore".to_owned()))
+        );
         assert!(
             options
                 .context

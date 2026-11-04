@@ -859,10 +859,7 @@ impl AcpSessionBackend {
 
 /// Shared frame writer (used by the backend + the reader's reverse-RPC responses,
 /// both behind the same stdin Mutex so writes never interleave).
-async fn write_frame_to(
-    stdin: &Arc<Mutex<Option<bb_process::BoxedStdin>>>,
-    frame: Value,
-) -> Result<(), BackendError> {
+async fn write_frame_to(stdin: &Arc<Mutex<Option<bb_process::BoxedStdin>>>, frame: Value) -> Result<(), BackendError> {
     let mut guard = stdin.lock().await;
     let w = guard
         .as_mut()
@@ -1687,12 +1684,7 @@ fn extract_mcp_server_name(tool_call: Option<&Value>) -> Option<String> {
 }
 
 /// Write a JSON-RPC ERROR response to unblock a reverse-RPC (A2/A3). Best-effort.
-async fn write_reverse_error(
-    stdin: &Arc<Mutex<Option<bb_process::BoxedStdin>>>,
-    id: &Value,
-    code: i64,
-    message: &str,
-) {
+async fn write_reverse_error(stdin: &Arc<Mutex<Option<bb_process::BoxedStdin>>>, id: &Value, code: i64, message: &str) {
     if id.is_null() {
         return;
     }

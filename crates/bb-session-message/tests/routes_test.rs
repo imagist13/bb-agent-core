@@ -3,10 +3,10 @@
 
 mod common;
 
-use bb_ai_agent::RuntimeTokenScope;
 use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use bb_ai_agent::RuntimeTokenScope;
 use common::{Ctx, USER, setup};
 use tower::ServiceExt;
 
@@ -244,14 +244,12 @@ fn mentionable_request(current: Option<&str>) -> Request<Body> {
 /// The user-auth router expects `CurrentUser` from the auth middleware, which
 /// is not in front of the router under test — inject it directly.
 fn user_router(ctx: &Ctx) -> Router {
-    bb_session_message::session_message_user_routes(ctx.router_state()).layer(axum::Extension(
-        bb_auth::CurrentUser {
-            id: USER.to_owned(),
-            username: USER.to_owned(),
-            user_type: bb_db::UserType::Local,
-            status: bb_db::UserStatus::Active,
-        },
-    ))
+    bb_session_message::session_message_user_routes(ctx.router_state()).layer(axum::Extension(bb_auth::CurrentUser {
+        id: USER.to_owned(),
+        username: USER.to_owned(),
+        user_type: bb_db::UserType::Local,
+        status: bb_db::UserStatus::Active,
+    }))
 }
 
 #[tokio::test]

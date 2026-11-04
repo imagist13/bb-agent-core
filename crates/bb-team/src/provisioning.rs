@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use bb_ai_agent::IWorkerTaskManager;
 use bb_api_types::{
     AddAgentRequest, GetConfigOptionsResponse, McpRuntimeSnapshot, SetConfigOptionRequest, SetConfigOptionResponse,
@@ -8,7 +9,6 @@ use bb_api_types::{
 use bb_common::{AgentKillReason, AgentType, ProviderWithModel, generate_id};
 use bb_db::models::{AgentMetadataRow, TeamRow};
 use bb_db::{IAgentMetadataRepository, IProviderRepository, ITeamRepository, UpdateTeamParams};
-use async_trait::async_trait;
 use tracing::{info, warn};
 
 use crate::error::TeamError;

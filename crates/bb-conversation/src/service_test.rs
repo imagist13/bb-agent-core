@@ -10,8 +10,8 @@ use bb_ai_agent::agent_task::{AgentInstance, IAgentTask, IMockAgent};
 use bb_ai_agent::protocol::events::tool_call::{ToolCallEventData, ToolCallStatus};
 use bb_ai_agent::protocol::events::{AgentStreamEvent, ErrorEventData, FinishEventData, TextEventData};
 use bb_ai_agent::types::{
-    BB_BASE_URL_ENV, BB_HELPER_BIN_ENV, BB_RUNTIME_TOKEN_ENV, BuildTaskOptions,
-    CONVERSATION_RUNTIME_CONTEXT_VERSION, SendMessageData,
+    BB_BASE_URL_ENV, BB_HELPER_BIN_ENV, BB_RUNTIME_TOKEN_ENV, BuildTaskOptions, CONVERSATION_RUNTIME_CONTEXT_VERSION,
+    SendMessageData,
 };
 use bb_ai_agent::{
     AcpError, AgentAvailabilityFeedbackPort, AgentError, AgentSendError, AgentSessionKind, IWorkerTaskManager,
@@ -425,11 +425,7 @@ impl IConversationRepository for MockRepo {
         Ok(Some(row))
     }
 
-    async fn delete_assistant_snapshot(
-        &self,
-        _user_id: &str,
-        conversation_id: &str,
-    ) -> Result<bool, bb_db::DbError> {
+    async fn delete_assistant_snapshot(&self, _user_id: &str, conversation_id: &str) -> Result<bool, bb_db::DbError> {
         let mut rows = self.assistant_snapshots.lock().unwrap();
         let before = rows.len();
         rows.retain(|row| row.conversation_id != conversation_id);
@@ -1625,11 +1621,7 @@ async fn create_assistant_backed_conversation(
 }
 
 async fn insert_conversation_with_type(repo: &Arc<MockRepo>, user_id: &str, agent_type: AgentType) -> ConversationRow {
-    let id = format!(
-        "legacy-{}-{}",
-        agent_type.serde_name(),
-        bb_common::generate_short_id()
-    );
+    let id = format!("legacy-{}-{}", agent_type.serde_name(), bb_common::generate_short_id());
     let row = ConversationRow {
         id,
         user_id: user_id.to_owned(),
@@ -1881,10 +1873,7 @@ async fn make_injected_project_service(temp_root: &std::path::Path) -> std::sync
     let store: std::sync::Arc<dyn bb_db::IProjectStore> =
         std::sync::Arc::new(bb_db::SqliteProjectStore::new(db.pool().clone()));
     std::mem::forget(db);
-    std::sync::Arc::new(bb_project::ProjectService::new(
-        store,
-        temp_root.join("conversations"),
-    ))
+    std::sync::Arc::new(bb_project::ProjectService::new(store, temp_root.join("conversations")))
 }
 
 #[tokio::test]
@@ -4330,10 +4319,10 @@ async fn send_message_injects_configured_runtime_helper_context() {
     let options = task_mgr.captured_options();
     assert_eq!(options.len(), 1);
     assert!(
-        options[0].context.runtime_env.contains(&(
-            BB_HELPER_BIN_ENV.to_owned(),
-            "/Applications/BBUI/bbcore".to_owned()
-        )),
+        options[0]
+            .context
+            .runtime_env
+            .contains(&(BB_HELPER_BIN_ENV.to_owned(), "/Applications/BBUI/bbcore".to_owned())),
         "runtime env should include BB_HELPER_BIN"
     );
     assert!(
@@ -4763,10 +4752,7 @@ async fn restart_runtime_blocks_duplicate_restart_send_and_config_until_ready() 
     .expect("restart gate should become observable");
 
     let summary = svc.runtime_summary_for(&conv.id).await;
-    assert_eq!(
-        summary.state,
-        bb_api_types::ConversationRuntimeStateKind::Restarting
-    );
+    assert_eq!(summary.state, bb_api_types::ConversationRuntimeStateKind::Restarting);
 
     // All three gates report the SAME coded error, so a client has one rule to
     // retry on rather than having to match each entry point's message text.
@@ -4793,10 +4779,7 @@ async fn restart_runtime_blocks_duplicate_restart_send_and_config_until_ready() 
 
     let response = restart.await.expect("restart task should not panic").unwrap();
     assert!(task_mgr.was_rebuilt());
-    assert_eq!(
-        response.runtime.state,
-        bb_api_types::ConversationRuntimeStateKind::Idle
-    );
+    assert_eq!(response.runtime.state, bb_api_types::ConversationRuntimeStateKind::Idle);
     assert!(!svc.runtime_state().is_restarting(&conv.id));
 }
 
@@ -8169,8 +8152,7 @@ async fn assistant_backed_bbrs_build_options_include_snapshot_rule_as_preset_rul
         .await
         .unwrap();
 
-    let conv =
-        create_assistant_backed_conversation(&svc, "user_1", Some("bbrs"), "bbrs", "preset-bbrs-rule").await;
+    let conv = create_assistant_backed_conversation(&svc, "user_1", Some("bbrs"), "bbrs", "preset-bbrs-rule").await;
     let row = repo.get("user_1", &conv.id).await.unwrap().unwrap();
     let options = svc.build_task_options(&row).await.unwrap();
 
@@ -8728,10 +8710,7 @@ fn assert_workspace_unchanged(before: &std::collections::BTreeSet<String>, after
         .collect();
     let removed: Vec<&String> = before.difference(after).collect();
     assert!(added.is_empty(), "BBUI created files in the workspace: {added:?}");
-    assert!(
-        removed.is_empty(),
-        "BBUI removed files from the workspace: {removed:?}"
-    );
+    assert!(removed.is_empty(), "BBUI removed files from the workspace: {removed:?}");
 }
 
 /// A USER-SELECTED workspace with pre-existing content, including the user's OWN

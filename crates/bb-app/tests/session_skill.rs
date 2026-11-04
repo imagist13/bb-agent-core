@@ -60,10 +60,7 @@ fn the_skill_carries_a_copyable_send_and_reply_example() {
 fn the_skill_teaches_how_to_read_both_marker_blocks() {
     let body = skill_body();
     assert!(body.contains("[[BB_SESSIONS]]"), "sender-side block: {body}");
-    assert!(
-        body.contains("[[BB_SESSION_MESSAGE]]"),
-        "recipient-side block: {body}"
-    );
+    assert!(body.contains("[[BB_SESSION_MESSAGE]]"), "recipient-side block: {body}");
 }
 
 #[test]

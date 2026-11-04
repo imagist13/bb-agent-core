@@ -247,11 +247,7 @@ impl AcpSkillManager {
     ///
     /// Unknown or unreadable names are skipped (the helper warns); the result is
     /// sorted by name for a deterministic spawn argv.
-    pub async fn resolve_skill_dirs_for_user(
-        &self,
-        user_id: &str,
-        names: &[String],
-    ) -> Vec<bb_session::SkillDirSpec> {
+    pub async fn resolve_skill_dirs_for_user(&self, user_id: &str, names: &[String]) -> Vec<bb_session::SkillDirSpec> {
         if names.is_empty() {
             return Vec::new();
         }

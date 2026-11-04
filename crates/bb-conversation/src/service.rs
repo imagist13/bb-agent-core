@@ -3041,10 +3041,7 @@ impl ConversationService {
             .agent_capabilities
             .as_deref()
             .and_then(|capabilities| serde_json::from_str::<serde_json::Value>(capabilities).ok());
-        Ok(bb_ai_agent::effective_agent_capabilities(
-            &backend,
-            persisted.as_ref(),
-        ))
+        Ok(bb_ai_agent::effective_agent_capabilities(&backend, persisted.as_ref()))
     }
 
     /// Reset a conversation: clear messages and set status back to pending.

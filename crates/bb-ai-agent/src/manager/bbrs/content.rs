@@ -1,5 +1,5 @@
-use bbrs_types::message::ContentBlock;
 use bb_common::constants::split_at_files_marker;
+use bbrs_types::message::ContentBlock;
 
 const ATTACHED_FILES_HEADER: &str = "[Attached files]";
 

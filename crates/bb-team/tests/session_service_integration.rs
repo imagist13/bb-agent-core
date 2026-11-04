@@ -364,8 +364,7 @@ struct FakePresetAssistantSnapshot {
 
 impl FakeConversationPorts {
     fn new(repo: Arc<MockConversationRepo>) -> Self {
-        let workspace_root =
-            std::env::temp_dir().join(format!("bb-team-fake-workspaces-{}", bb_common::generate_id()));
+        let workspace_root = std::env::temp_dir().join(format!("bb-team-fake-workspaces-{}", bb_common::generate_id()));
         Self {
             repo,
             workspace_root,
@@ -584,11 +583,7 @@ impl TeamConversationProvisioningPort for FakeConversationPorts {
         }))
     }
 
-    async fn create_team_temp_workspace(
-        &self,
-        _user_id: &str,
-        team_id: &str,
-    ) -> Result<String, bb_team::TeamError> {
+    async fn create_team_temp_workspace(&self, _user_id: &str, team_id: &str) -> Result<String, bb_team::TeamError> {
         if self
             .fail_team_temp_create
             .swap(false, std::sync::atomic::Ordering::SeqCst)
@@ -681,10 +676,7 @@ impl TeamConversationProvisioningPort for FakeConversationPorts {
             .await
     }
 
-    async fn get_config_options(
-        &self,
-        conversation_id: &str,
-    ) -> Result<GetConfigOptionsResponse, bb_team::TeamError> {
+    async fn get_config_options(&self, conversation_id: &str) -> Result<GetConfigOptionsResponse, bb_team::TeamError> {
         let extra = self
             .repo
             .get_extra(conversation_id)
@@ -751,9 +743,10 @@ impl TeamConversationProvisioningPort for FakeConversationPorts {
         conversation_id: &str,
         task_manager: &Arc<dyn IWorkerTaskManager>,
     ) -> Result<(), bb_team::TeamError> {
-        let row = self.repo.get(user_id, conversation_id).await?.ok_or_else(|| {
-            bb_team::TeamError::InvalidRequest(format!("conversation not found: {conversation_id}"))
-        })?;
+        let row =
+            self.repo.get(user_id, conversation_id).await?.ok_or_else(|| {
+                bb_team::TeamError::InvalidRequest(format!("conversation not found: {conversation_id}"))
+            })?;
         let extra: serde_json::Value = serde_json::from_str(&row.extra)?;
         let team = bb_api_types::TeamSessionBinding::from_extra_value(&extra)?;
         let config: AcpBuildExtra = serde_json::from_value(extra.clone()).unwrap_or_default();
@@ -803,17 +796,11 @@ impl TeamConversationProvisioningPort for FakeConversationPorts {
         task_manager
             .get_or_build_task(conversation_id, BuildTaskOptions::new(context))
             .await
-            .map_err(|error| {
-                bb_team::TeamError::InvalidRequest(format!("failed to warm up agent process: {error}"))
-            })?;
+            .map_err(|error| bb_team::TeamError::InvalidRequest(format!("failed to warm up agent process: {error}")))?;
         Ok(())
     }
 
-    async fn delete_team_conversation(
-        &self,
-        _user_id: &str,
-        conversation_id: &str,
-    ) -> Result<(), bb_team::TeamError> {
+    async fn delete_team_conversation(&self, _user_id: &str, conversation_id: &str) -> Result<(), bb_team::TeamError> {
         self.repo.delete(_user_id, conversation_id).await?;
         Ok(())
     }
@@ -1473,9 +1460,10 @@ fn success_factory() -> AgentFactory {
     use futures_util::FutureExt;
     Arc::new(|opts: BuildTaskOptions| {
         async move {
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     })
@@ -1495,9 +1483,10 @@ fn blocking_first_build_factory(started: Arc<tokio::sync::Notify>, release: Arc<
                 release.notified().await;
             }
 
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     })
@@ -1535,9 +1524,10 @@ impl GatedProvisioningFactory {
                     gate.started.notify_waiters();
                     gate.release.acquire().await.expect("provisioning gate closed").forget();
                 }
-                Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                    mock_agent::MockAgent::new(conversation_id, opts.context.workspace.path),
-                )))
+                Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                    conversation_id,
+                    opts.context.workspace.path,
+                ))))
             }
             .boxed()
         })
@@ -1693,10 +1683,7 @@ impl IProviderRepository for EmptyProviderRepo {
     async fn find_by_id(&self, _user_id: &str, _id: &str) -> Result<Option<bb_db::models::Provider>, DbError> {
         Ok(None)
     }
-    async fn create(
-        &self,
-        _params: bb_db::CreateProviderParams<'_>,
-    ) -> Result<bb_db::models::Provider, DbError> {
+    async fn create(&self, _params: bb_db::CreateProviderParams<'_>) -> Result<bb_db::models::Provider, DbError> {
         Err(DbError::NotFound("not implemented".into()))
     }
     async fn update(
@@ -2777,9 +2764,10 @@ impl WarmupConcurrencyProbe {
                 tokio::time::sleep(delay).await;
                 probe.active.fetch_sub(1, Ordering::SeqCst);
 
-                Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                    mock_agent::MockAgent::new(conversation_id, opts.context.workspace.path),
-                )))
+                Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                    conversation_id,
+                    opts.context.workspace.path,
+                ))))
             }
             .boxed()
         })
@@ -3044,8 +3032,7 @@ async fn create_team_with_workspace_writes_same_workspace_to_team_and_initial_ag
     let agent_metadata_repo: Arc<dyn IAgentMetadataRepository> = Arc::new(StubAgentMetadataRepo::empty());
     let (svc, _, conv_repo) =
         setup_with_factory_and_metadata_and_conversation_repo(success_factory(), agent_metadata_repo);
-    let workspace_dir =
-        std::env::temp_dir().join(format!("bb-team-user-workspace-{}", bb_common::generate_id()));
+    let workspace_dir = std::env::temp_dir().join(format!("bb-team-user-workspace-{}", bb_common::generate_id()));
     std::fs::create_dir_all(&workspace_dir).unwrap();
     let workspace = workspace_dir.to_string_lossy().into_owned();
 
@@ -4877,9 +4864,10 @@ async fn manual_add_agent_active_session_attaches_runtime_in_background_without_
             if build_index >= 1 {
                 tokio::time::sleep(std::time::Duration::from_millis(250)).await;
             }
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });
@@ -4955,9 +4943,10 @@ async fn manual_add_agent_attach_failure_marks_slot_error_without_leader_notice(
             if should_fail {
                 return Err(AgentError::internal("simulated manual add attach failure"));
             }
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });
@@ -5130,9 +5119,10 @@ async fn reensure_with_failed_teammate_keeps_team_usable_and_inline() {
             if build_index >= 1 {
                 return Err(AgentError::internal("teammate build keeps failing"));
             }
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });
@@ -5244,9 +5234,10 @@ async fn failed_member_stays_inline_and_removal_restores_ready() {
             if build_index >= 1 {
                 return Err(AgentError::internal("provider-secret: dynamic attach failed"));
             }
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });
@@ -7244,9 +7235,10 @@ async fn d9_ensure_session_persists_team_mcp_stdio_config() {
                 "factory called without typed team_mcp_stdio_config in context: {:?}",
                 context.team
             );
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(context.conversation.conversation_id, context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                context.conversation.conversation_id,
+                context.workspace.path,
+            ))))
         }
         .boxed()
     }));
@@ -7287,9 +7279,10 @@ async fn direct_cli_ensure_session_persists_team_mcp_stdio_config_for_every_desc
                     !mcp.stdio.binary_path.is_empty(),
                     "{expected_backend} Team MCP binary path"
                 );
-                Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                    mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-                )))
+                Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                    opts.context.conversation.conversation_id,
+                    opts.context.workspace.path,
+                ))))
             }
             .boxed()
         });
@@ -7653,9 +7646,10 @@ async fn cold_bootstrap_failure_stops_session_when_leader_attach_fails() {
                 return Err(AgentError::internal("simulated build failure"));
             }
 
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });
@@ -8230,9 +8224,10 @@ async fn failed_teammate_wakeup_does_not_flip_session_to_failed() {
             if should_fail {
                 return Err(AgentError::internal("simulated teammate lazy attach failure"));
             }
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });
@@ -8310,9 +8305,10 @@ async fn lazy_attach_failure_preserves_unread_and_skips_leader_on_human_delivery
             if should_fail {
                 return Err(AgentError::internal("simulated teammate lazy attach failure"));
             }
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });
@@ -8406,9 +8402,10 @@ async fn agent_triggered_attach_failure_notifies_leader() {
             if should_fail {
                 return Err(AgentError::internal("simulated spawned teammate attach failure"));
             }
-            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(
-                mock_agent::MockAgent::new(opts.context.conversation.conversation_id, opts.context.workspace.path),
-            )))
+            Ok(bb_ai_agent::AgentInstance::Mock(Arc::new(mock_agent::MockAgent::new(
+                opts.context.conversation.conversation_id,
+                opts.context.workspace.path,
+            ))))
         }
         .boxed()
     });

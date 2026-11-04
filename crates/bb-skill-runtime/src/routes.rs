@@ -14,17 +14,17 @@
 //! the read-write management surface; letting a runtime token reach it would hand
 //! an agent authority over the whole installation's skills.
 
+use axum::Json;
+use axum::Router;
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::routing::get;
 use bb_ai_agent::TEAM_RUNTIME_TOKEN_SESSION_GENERATION;
 use bb_ai_agent::runtime_token::RuntimeTokenScope;
 use bb_api_types::{
     RuntimeSkillFileQuery, RuntimeSkillFileResponse, RuntimeSkillListResponse, RuntimeSkillShowResponse,
     SkillRuntimeEnvelope, SkillRuntimeErrorCode, SkillRuntimeErrorPayload,
 };
-use axum::Json;
-use axum::Router;
-use axum::extract::{Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
-use axum::routing::get;
 
 use crate::error::SkillRuntimeError;
 use crate::state::SkillRuntimeRouterState;

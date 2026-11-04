@@ -8,13 +8,13 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use async_trait::async_trait;
 use bb_api_types::{MoveOrderRequest, OrderItemRefDto, SidebarItem, SidebarScope};
 use bb_db::{
     ArchiveScope, Database, ISidebarStore, IUserOrderStore, OrderItemRef, OrderItemType, SqlitePool,
     SqliteSidebarStore, SqliteUserOrderStore, init_database_memory,
 };
 use bb_project::canonical;
-use async_trait::async_trait;
 use tempfile::TempDir;
 
 use super::{SidebarError, SidebarService};
@@ -210,10 +210,7 @@ fn team_ids(items: &[SidebarItem]) -> Vec<String> {
     ids
 }
 
-fn find_project<'a>(
-    resp: &'a bb_api_types::SidebarResponse,
-    project_id: &str,
-) -> &'a bb_api_types::SidebarGroup {
+fn find_project<'a>(resp: &'a bb_api_types::SidebarResponse, project_id: &str) -> &'a bb_api_types::SidebarGroup {
     resp.groups
         .iter()
         .find(|g| matches!(&g.scope, SidebarScope::Project { project_id: p, .. } if p == project_id))

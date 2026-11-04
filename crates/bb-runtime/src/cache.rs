@@ -77,9 +77,6 @@ mod tests {
             .take(3)
             .map(|c| c.as_os_str().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(
-            tail,
-            vec!["node".to_string(), "runtime".to_string(), "bb".to_string()]
-        );
+        assert_eq!(tail, vec!["node".to_string(), "runtime".to_string(), "bb".to_string()]);
     }
 }

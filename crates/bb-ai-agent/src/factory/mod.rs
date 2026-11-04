@@ -2,8 +2,8 @@ pub mod acp_assembler;
 
 mod acp;
 mod acp_launch_policy;
-pub(crate) mod bbrs;
 mod antigravity;
+pub(crate) mod bbrs;
 mod context;
 
 use std::path::PathBuf;

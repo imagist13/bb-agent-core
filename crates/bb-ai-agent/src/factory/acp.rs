@@ -1076,11 +1076,7 @@ mod tests {
         async fn find_by_name(&self, _user_id: &str, _name: &str) -> Result<Option<McpServerRow>, bb_db::DbError> {
             unimplemented!()
         }
-        async fn list_by_ids_any(
-            &self,
-            user_id: &str,
-            ids: &[String],
-        ) -> Result<Vec<McpServerRow>, bb_db::DbError> {
+        async fn list_by_ids_any(&self, user_id: &str, ids: &[String]) -> Result<Vec<McpServerRow>, bb_db::DbError> {
             if self.fail {
                 return Err(bb_db::DbError::Init("simulated".into()));
             }
@@ -1094,10 +1090,7 @@ mod tests {
                 })
                 .collect())
         }
-        async fn create(
-            &self,
-            _params: bb_db::CreateMcpServerParams<'_>,
-        ) -> Result<McpServerRow, bb_db::DbError> {
+        async fn create(&self, _params: bb_db::CreateMcpServerParams<'_>) -> Result<McpServerRow, bb_db::DbError> {
             unimplemented!()
         }
         async fn update(
@@ -1127,12 +1120,7 @@ mod tests {
         ) -> Result<(), bb_db::DbError> {
             unimplemented!()
         }
-        async fn update_tools(
-            &self,
-            _user_id: &str,
-            _id: &str,
-            _tools: Option<&str>,
-        ) -> Result<(), bb_db::DbError> {
+        async fn update_tools(&self, _user_id: &str, _id: &str, _tools: Option<&str>) -> Result<(), bb_db::DbError> {
             unimplemented!()
         }
     }

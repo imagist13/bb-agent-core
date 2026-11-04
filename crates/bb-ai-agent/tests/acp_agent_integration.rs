@@ -46,11 +46,7 @@ fn serial() -> MutexGuard<'static, ()> {
 /// (subscribed BEFORE the relay starts, so no events are missed).
 async fn make_mock_agent(script: &str, backend: &str) -> (Arc<AcpAgentManager>, broadcast::Receiver<AgentStreamEvent>) {
     let temp_dir = std::env::temp_dir();
-    let script_path = temp_dir.join(format!(
-        "mock_acp_{}_{}.sh",
-        std::process::id(),
-        bb_common::now_ms()
-    ));
+    let script_path = temp_dir.join(format!("mock_acp_{}_{}.sh", std::process::id(), bb_common::now_ms()));
     std::fs::write(&script_path, format!("#!/bin/sh\n{script}")).unwrap();
     #[cfg(unix)]
     {
@@ -79,10 +75,7 @@ async fn make_mock_agent(script: &str, backend: &str) -> (Arc<AcpAgentManager>, 
     };
 
     let tmp_skills = tempfile::TempDir::new().unwrap();
-    let skill_paths = std::sync::Arc::new(bb_extension::resolve_skill_paths(
-        tmp_skills.path(),
-        tmp_skills.path(),
-    ));
+    let skill_paths = std::sync::Arc::new(bb_extension::resolve_skill_paths(tmp_skills.path(), tmp_skills.path()));
     let skill_manager = bb_ai_agent::AcpSkillManager::new(skill_paths);
 
     let db = init_database_memory().await.unwrap();

@@ -5,6 +5,13 @@ use std::pin::Pin;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
+use bb_api_types::{
+    AcpConfigOptionDto, AcpConfigSelectOptionDto, AgentModeResponse, ConfigOptionConfirmation,
+    GetConfigOptionsResponse, SetConfigOptionResponse, SlashCommandItem,
+};
+use bb_common::{
+    AgentKillReason, AgentType, Confirmation, ConversationStatus, ErrorChain, TimestampMs, generate_short_id, now_ms,
+};
 use bbrs_agent::bootstrap::AgentBootstrap;
 use bbrs_agent::engine::AgentEngine;
 use bbrs_agent::output::OutputSink;
@@ -14,13 +21,6 @@ use bbrs_config::config::{CliArgs, Config, McpServerConfig, ProviderType};
 use bbrs_mcp::manager::McpManager;
 use bbrs_protocol::commands::{ApprovalScope, SessionMode};
 use bbrs_protocol::{ToolApprovalManager, ToolApprovalResult};
-use bb_api_types::{
-    AcpConfigOptionDto, AcpConfigSelectOptionDto, AgentModeResponse, ConfigOptionConfirmation,
-    GetConfigOptionsResponse, SetConfigOptionResponse, SlashCommandItem,
-};
-use bb_common::{
-    AgentKillReason, AgentType, Confirmation, ConversationStatus, ErrorChain, TimestampMs, generate_short_id, now_ms,
-};
 use serde_json::Value;
 use tokio::sync::{Mutex, Notify, broadcast};
 use tokio::time::timeout;
@@ -314,12 +314,8 @@ impl BbrsAgentManager {
             return;
         };
 
-        let value = build_bbrs_final_input_dump_value(
-            self.runtime.conversation_id(),
-            self.runtime.workspace(),
-            context,
-            data,
-        );
+        let value =
+            build_bbrs_final_input_dump_value(self.runtime.conversation_id(), self.runtime.workspace(), context, data);
         let input = value.get("input").cloned().unwrap_or(Value::Null);
         let resolved_context = value.get("resolved_context").cloned().unwrap_or(Value::Null);
 
@@ -511,10 +507,7 @@ impl BbrsAgentManager {
                 .await
                 .is_err()
             {
-                warn!(
-                    conversation_id,
-                    "Timed out waiting for bbrs turn to finish after kill"
-                );
+                warn!(conversation_id, "Timed out waiting for bbrs turn to finish after kill");
             }
         })
     }

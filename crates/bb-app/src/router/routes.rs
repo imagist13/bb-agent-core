@@ -591,9 +591,9 @@ fn boundary_error_for_status(status: StatusCode) -> Option<(&'static str, &'stat
 mod tests {
     use std::sync::Arc;
 
+    use axum::http::StatusCode;
     use bb_api_types::WebSocketMessage;
     use bb_realtime::{BroadcastEventBus, EventBroadcaster, WebSocketManager, WsOutbound};
-    use axum::http::StatusCode;
     use serde_json::json;
 
     use super::{

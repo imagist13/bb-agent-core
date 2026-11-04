@@ -4,9 +4,7 @@ use bb_channel::action::{ActionExecutor, MessageResult};
 use bb_channel::channel_settings::ChannelSettingsService;
 use bb_channel::pairing::PairingService;
 use bb_channel::session::SessionManager;
-use bb_channel::types::{
-    MessageContentType, PluginType, UnifiedIncomingMessage, UnifiedMessageContent, UnifiedUser,
-};
+use bb_channel::types::{MessageContentType, PluginType, UnifiedIncomingMessage, UnifiedMessageContent, UnifiedUser};
 
 const OWNER_ID: &str = "system_default_user";
 

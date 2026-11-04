@@ -18,17 +18,17 @@
 
 use std::sync::Arc;
 
+use axum::extract::rejection::JsonRejection;
+use axum::extract::{Json, Path, State};
+use axum::http::StatusCode;
+use axum::routing::{delete, get, post};
+use axum::{Extension, Router};
 use bb_api_types::{
     ApiResponse, AttachFolderRequest, ProjectDetailResponse, ProjectEntry, ProjectExplorer, ResolveRefRequest,
     ResolveRefResponse,
 };
 use bb_auth::CurrentUser;
 use bb_common::ApiError;
-use axum::extract::rejection::JsonRejection;
-use axum::extract::{Json, Path, State};
-use axum::http::StatusCode;
-use axum::routing::{delete, get, post};
-use axum::{Extension, Router};
 use serde_json::json;
 
 use crate::canonical;

@@ -17,8 +17,7 @@ use regex::Regex;
 use tracing::{info, warn};
 
 use crate::factory::bbrs::{
-    map_bbrs_provider, resolve_bbrs_url_and_compat_with_mode, resolve_bedrock_config,
-    resolve_model_compat_overrides,
+    map_bbrs_provider, resolve_bbrs_url_and_compat_with_mode, resolve_bedrock_config, resolve_model_compat_overrides,
 };
 use crate::types::BbrsResolvedConfig;
 

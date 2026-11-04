@@ -15,6 +15,7 @@
 
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use bb_ai_agent::IWorkerTaskManager;
 use bb_api_types::{
     SendMessageRequest, SendMessageResponse, SessionDeliveryStatus, SessionMessageRateLimitedPayload, SessionRateGate,
@@ -25,7 +26,6 @@ use bb_conversation::session_mentions::{team_id_from_extra_str, workspace_from_e
 use bb_conversation::{ConversationError, ConversationService};
 use bb_db::{IConversationRepository, ISettingsRepository};
 use bb_realtime::EventBroadcaster;
-use async_trait::async_trait;
 use tokio::sync::Notify;
 use tracing::{info, warn};
 

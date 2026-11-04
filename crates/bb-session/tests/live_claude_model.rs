@@ -24,9 +24,7 @@
 use std::sync::{Arc, Mutex};
 
 use bb_process::Spawner;
-use bb_session::{
-    BackendConnection, ClaudeConnection, Command, CommandMeta, ContentBlock, SessionConfig, SessionSpec,
-};
+use bb_session::{BackendConnection, ClaudeConnection, Command, CommandMeta, ContentBlock, SessionConfig, SessionSpec};
 
 /// Capture the `running_model` field of the reconcile log line — the only place the
 /// CONCRETE model a session ended up on is observable (claude reports it in

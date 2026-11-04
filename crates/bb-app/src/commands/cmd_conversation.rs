@@ -150,8 +150,7 @@ fn validate_against_descriptor(command: &str, tool: ConversationToolName, value:
             ),
         ));
     };
-    let descriptor =
-        bb_api_types::conversation_tool_descriptor(tool.as_str()).expect("descriptor for canonical tool");
+    let descriptor = bb_api_types::conversation_tool_descriptor(tool.as_str()).expect("descriptor for canonical tool");
     let properties = descriptor.input_schema["properties"]
         .as_object()
         .cloned()

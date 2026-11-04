@@ -31,7 +31,7 @@ use bb_extension::{
 };
 use bb_file::{FileRouterState, FileService, SnapshotService};
 use bb_mcp::{
-    BbrsAdapter, BbAdapter, ClaudeAdapter, CodeBuddyAdapter, CodexAdapter, GeminiAdapter, McpAgentAdapter,
+    BbAdapter, BbrsAdapter, ClaudeAdapter, CodeBuddyAdapter, CodexAdapter, GeminiAdapter, McpAgentAdapter,
     McpConfigService, McpConnectionTestService, McpRouterState, McpSyncService, OpencodeAdapter, QwenAdapter,
 };
 use bb_project::{ProjectRouterState, ProjectService};
@@ -257,11 +257,10 @@ pub async fn build_module_states(
     let dispatcher: Arc<dyn AssistantRuleDispatcher> = assistant.service.clone();
     skill_state.assistant_dispatcher = Some(dispatcher);
 
-    let generated_assistant_materializer: Arc<
-        dyn bb_channel::channel_settings::ChannelGeneratedAssistantMaterializer,
-    > = Arc::new(GeneratedAssistantMaterializerAdapter {
-        assistant: assistant.service.clone(),
-    });
+    let generated_assistant_materializer: Arc<dyn bb_channel::channel_settings::ChannelGeneratedAssistantMaterializer> =
+        Arc::new(GeneratedAssistantMaterializerAdapter {
+            assistant: assistant.service.clone(),
+        });
     let (channel_state, channel_components) = build_channel_state(
         services,
         ext_state.registry.clone(),
@@ -547,16 +546,13 @@ pub fn build_file_state(services: &AppServices) -> Result<FileRouterState, Route
     // `/api/fs/open-system` (open with the default application): adapters over one
     // shared shell service, injected as the file crate's ports so bb-file stays
     // free of a shell dependency.
-    let shell = Arc::new(bb_shell::ShellService::new(Arc::new(
-        bb_shell::DefaultSystemOpener,
-    )));
+    let shell = Arc::new(bb_shell::ShellService::new(Arc::new(bb_shell::DefaultSystemOpener)));
     let revealer: bb_file::ItemRevealerRef = Arc::new(super::item_revealer::ShellItemRevealer::new(shell.clone()));
     let system_opener: bb_file::SystemFileOpenerRef =
         Arc::new(super::system_file_opener::ShellSystemFileOpener::new(shell.clone()));
     // Clipboard capability for `/api/fs/copy-absolute-path`: the backend resolves
     // the path and writes it to the clipboard itself, so the abs never returns.
-    let clipboard: bb_file::ClipboardWriterRef =
-        Arc::new(super::clipboard_writer::ShellClipboardWriter::new(shell));
+    let clipboard: bb_file::ClipboardWriterRef = Arc::new(super::clipboard_writer::ShellClipboardWriter::new(shell));
     Ok(FileRouterState {
         file_service,
         snapshot_service,
@@ -673,9 +669,8 @@ pub fn build_mcp_state(services: &AppServices) -> McpRouterState {
         Arc::new(BbAdapter::new(repo.clone())),
     ];
 
-    let oauth_token_repo: Arc<dyn bb_db::IOAuthTokenRepository> = Arc::new(
-        bb_db::SqliteOAuthTokenRepository::new(services.database.pool().clone()),
-    );
+    let oauth_token_repo: Arc<dyn bb_db::IOAuthTokenRepository> =
+        Arc::new(bb_db::SqliteOAuthTokenRepository::new(services.database.pool().clone()));
     let http_client = reqwest::Client::new();
 
     McpRouterState {
@@ -967,9 +962,9 @@ pub fn build_team_state(
     let turn_port: Arc<dyn AgentTurnExecutionPort> = adapters.clone();
     let slash_command_port: Arc<dyn NativeSlashCommandPort> = adapters.clone();
     let cancellation_port: Arc<dyn AgentTurnCancellationPort> = adapters;
-    let capability_port: Arc<dyn bb_team::TeamToolCapabilityPort> = Arc::new(TeamCapabilityResolver::new(
-        Arc::new(SqliteAgentMetadataRepository::new(services.database.pool().clone())),
-    ));
+    let capability_port: Arc<dyn bb_team::TeamToolCapabilityPort> = Arc::new(TeamCapabilityResolver::new(Arc::new(
+        SqliteAgentMetadataRepository::new(services.database.pool().clone()),
+    )));
     let service = TeamSessionService::new_with_prompt_dump(
         team_repo,
         Arc::new(SqliteAgentMetadataRepository::new(services.database.pool().clone())),
@@ -1069,9 +1064,7 @@ pub fn build_shell_state(services: &AppServices) -> ShellRouterState {
     let client_pref_service = ClientPrefService::new(client_pref_repo);
 
     ShellRouterState {
-        shell_service: Arc::new(bb_shell::ShellService::new(Arc::new(
-            bb_shell::DefaultSystemOpener,
-        ))),
+        shell_service: Arc::new(bb_shell::ShellService::new(Arc::new(bb_shell::DefaultSystemOpener))),
         stt_service: Arc::new(bb_shell::SttService::new(reqwest::Client::new())),
         client_pref_service,
     }

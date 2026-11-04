@@ -39,10 +39,7 @@ fn the_skill_stays_within_sixty_lines() {
 fn the_skill_documents_every_wired_conversation_subcommand() {
     let body = skill_body();
     for descriptor in bb_api_types::conversation_tool_descriptors() {
-        let command = format!(
-            "\"$BB_HELPER_BIN\" conversation {}",
-            descriptor.cli_command.join(" ")
-        );
+        let command = format!("\"$BB_HELPER_BIN\" conversation {}", descriptor.cli_command.join(" "));
         assert!(
             body.contains(&command),
             "the skill must document `{command}` (advertised by {})",

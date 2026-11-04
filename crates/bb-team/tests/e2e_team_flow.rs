@@ -24,6 +24,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
+use async_trait::async_trait;
 use bb_ai_agent::AgentError;
 use bb_ai_agent::agent_task::{AgentInstance, IAgentTask, IMockAgent};
 use bb_ai_agent::protocol::events::{AgentStreamEvent, FinishEventData};
@@ -43,7 +44,6 @@ use bb_team::ports::{
 };
 use bb_team::service::TeamSessionService;
 use bb_team::{TeamAgent, TeamProjectionMessageStore, TeamSession, TeammateRole};
-use async_trait::async_trait;
 use common::MockTeamRepo;
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
@@ -368,10 +368,7 @@ impl TeamProjectionMessageStore for NoopProjectionStore {
         Ok(None)
     }
 
-    async fn insert_projected_message(
-        &self,
-        _row: &bb_db::models::MessageRow,
-    ) -> Result<(), bb_team::TeamError> {
+    async fn insert_projected_message(&self, _row: &bb_db::models::MessageRow) -> Result<(), bb_team::TeamError> {
         Ok(())
     }
 }

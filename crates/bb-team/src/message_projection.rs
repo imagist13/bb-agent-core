@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use bb_api_types::WebSocketMessage;
 use bb_db::models::MessageRow;
 use bb_realtime::EventBroadcaster;
-use async_trait::async_trait;
 use tracing::info;
 
 use crate::error::TeamError;

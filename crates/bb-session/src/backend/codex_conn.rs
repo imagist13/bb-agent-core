@@ -2760,12 +2760,7 @@ async fn handle_reverse_rpc(
 /// shared stdin. Used by the reader to auto-reject blocking infra reverse-RPCs
 /// (A2/A3) so the JSON-RPC channel never deadlocks. Best-effort: a closed stdin
 /// means the process is gone and the turn is ending anyway.
-async fn write_reverse_error(
-    stdin: &Arc<Mutex<Option<bb_process::BoxedStdin>>>,
-    id: &Value,
-    code: i64,
-    message: &str,
-) {
+async fn write_reverse_error(stdin: &Arc<Mutex<Option<bb_process::BoxedStdin>>>, id: &Value, code: i64, message: &str) {
     if id.is_null() {
         return; // a notification, not a request — nothing to answer
     }
@@ -5950,10 +5945,7 @@ mod tests {
             "type": "commandExecution",
             "commandActions": [{ "type": "listFiles", "path": "crates/bb-session" }]
         });
-        assert_eq!(
-            command_execution_display_name(&list),
-            "List files crates/bb-session"
-        );
+        assert_eq!(command_execution_display_name(&list), "List files crates/bb-session");
     }
 
     #[test]

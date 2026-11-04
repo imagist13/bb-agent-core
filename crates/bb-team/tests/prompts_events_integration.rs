@@ -3,6 +3,7 @@ mod common;
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use bb_api_types::{
     TeamAgentRemovedPayload, TeamAgentRenamedPayload, TeamAgentSpawnedPayload, TeamAgentStatusPayload, WebSocketMessage,
 };
@@ -19,7 +20,6 @@ use bb_team::types::{
 };
 use bb_team::visibility::TeamVisibilityPolicy;
 use bb_team::{Mailbox, TaskBoard, TeammateManager};
-use async_trait::async_trait;
 use common::MockTeamRepo;
 
 // ---------------------------------------------------------------------------

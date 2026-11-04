@@ -134,8 +134,7 @@ pub async fn build_app_with_mock_agents() -> (axum::Router, AppServices) {
     let factory: std::sync::Arc<
         dyn Fn(
                 bb_ai_agent::types::BuildTaskOptions,
-            )
-                -> futures_util::future::BoxFuture<'static, Result<AgentInstance, bb_ai_agent::AgentError>>
+            ) -> futures_util::future::BoxFuture<'static, Result<AgentInstance, bb_ai_agent::AgentError>>
             + Send
             + Sync,
     > = std::sync::Arc::new(|opts| {
@@ -196,9 +195,7 @@ impl IAgentTask for NoopMockAgent {
 
 #[async_trait::async_trait]
 impl IMockAgent for NoopMockAgent {
-    async fn get_config_options(
-        &self,
-    ) -> Result<bb_api_types::GetConfigOptionsResponse, bb_ai_agent::AgentError> {
+    async fn get_config_options(&self) -> Result<bb_api_types::GetConfigOptionsResponse, bb_ai_agent::AgentError> {
         Ok(bb_api_types::GetConfigOptionsResponse {
             config_options: vec![bb_api_types::AcpConfigOptionDto {
                 id: "model".to_owned(),

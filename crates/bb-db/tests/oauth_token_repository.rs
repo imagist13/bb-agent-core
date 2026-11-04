@@ -5,9 +5,7 @@
 
 use std::sync::Arc;
 
-use bb_db::{
-    DbError, IOAuthTokenRepository, SqliteOAuthTokenRepository, UpsertOAuthTokenParams, init_database_memory,
-};
+use bb_db::{DbError, IOAuthTokenRepository, SqliteOAuthTokenRepository, UpsertOAuthTokenParams, init_database_memory};
 
 const USER_ID: &str = "system_default_user";
 

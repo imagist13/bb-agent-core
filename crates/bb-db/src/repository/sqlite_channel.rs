@@ -531,11 +531,7 @@ impl IChannelRepository for SqliteChannelRepository {
         Ok(())
     }
 
-    async fn cleanup_expired_pairings(
-        &self,
-        owner_user_id: &str,
-        now: bb_common::TimestampMs,
-    ) -> Result<u64, DbError> {
+    async fn cleanup_expired_pairings(&self, owner_user_id: &str, now: bb_common::TimestampMs) -> Result<u64, DbError> {
         let result = sqlx::query(
             "UPDATE assistant_pairing_codes \
              SET status = 'expired' \

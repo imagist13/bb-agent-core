@@ -2211,9 +2211,7 @@ async fn live_claude_workflow_natural_completion_still_finishes() {
     // Pump-level diagnostics (suppression / roster / settlement) — the WS stream
     // drops SubagentUpdate, so the roster story is only visible in tracing.
     let _ = tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::new(
-            "bb_ai_agent=debug,bb_session=info",
-        ))
+        .with_env_filter(tracing_subscriber::EnvFilter::new("bb_ai_agent=debug,bb_session=info"))
         .try_init();
     let app = start_live_app().await;
 
@@ -2373,9 +2371,7 @@ async fn live_claude_workflow_natural_completion_still_finishes() {
 async fn live_claude_workflow_cancel_recovers_conversation() {
     // Pump + backend diagnostics (suppression / roster / permission answers).
     let _ = tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::new(
-            "bb_ai_agent=debug,bb_session=debug",
-        ))
+        .with_env_filter(tracing_subscriber::EnvFilter::new("bb_ai_agent=debug,bb_session=debug"))
         .try_init();
     let app = start_live_app().await;
 
@@ -2562,9 +2558,7 @@ async fn live_claude_workflow_cancel_recovers_conversation() {
 #[ignore = "spawns the real claude CLI; needs credentials"]
 async fn live_claude_workflow_progress_streams() {
     let _ = tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::new(
-            "bb_ai_agent=debug,bb_session=info",
-        ))
+        .with_env_filter(tracing_subscriber::EnvFilter::new("bb_ai_agent=debug,bb_session=info"))
         .try_init();
     let app = start_live_app().await;
 

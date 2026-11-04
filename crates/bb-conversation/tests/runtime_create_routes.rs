@@ -4,6 +4,9 @@
 
 use std::sync::{Arc, Mutex};
 
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
 use bb_ai_agent::agent_task::AgentInstance;
 use bb_ai_agent::types::BuildTaskOptions;
 use bb_ai_agent::{AgentError, IWorkerTaskManager, RuntimeTokenScope, RuntimeTokenService};
@@ -17,9 +20,6 @@ use bb_db::{
     SqliteAssistantPreferenceRepository, SqliteConversationRepository, init_database_memory,
 };
 use bb_realtime::EventBroadcaster;
-use axum::Router;
-use axum::body::Body;
-use axum::http::{Request, StatusCode};
 use tower::ServiceExt;
 
 const USER: &str = "user_1";

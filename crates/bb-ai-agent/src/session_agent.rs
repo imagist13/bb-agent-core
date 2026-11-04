@@ -4745,10 +4745,7 @@ mod build_mapping_tests {
         let names: Vec<&str> = env.iter().map(|e| e.name.as_str()).collect();
         // Agent overrides first, runtime context after (later wins in
         // ManagedProcess::spawn, so the runtime context can never be shadowed).
-        assert_eq!(
-            names,
-            ["AWS_PROFILE", "HTTPS_PROXY", "BB_USER_ID", "BB_RUNTIME_TOKEN"]
-        );
+        assert_eq!(names, ["AWS_PROFILE", "HTTPS_PROXY", "BB_USER_ID", "BB_RUNTIME_TOKEN"]);
         assert_eq!(env[0].value, "pionex");
         assert_eq!(env[3].value, "tok");
         assert!(
@@ -4946,12 +4943,7 @@ mod build_mapping_tests {
             unimplemented!("not needed for direct assembly test")
         }
 
-        async fn update_tools(
-            &self,
-            _user_id: &str,
-            _id: &str,
-            _tools: Option<&str>,
-        ) -> Result<(), bb_db::DbError> {
+        async fn update_tools(&self, _user_id: &str, _id: &str, _tools: Option<&str>) -> Result<(), bb_db::DbError> {
             unimplemented!("not needed for direct assembly test")
         }
     }
@@ -6400,10 +6392,7 @@ mod persist_tests {
 
         let resp = task.set_config_option("effort", "high").await.unwrap();
         assert!(
-            matches!(
-                resp.confirmation,
-                bb_api_types::ConfigOptionConfirmation::CommandAck
-            ),
+            matches!(resp.confirmation, bb_api_types::ConfigOptionConfirmation::CommandAck),
             "effort reports CommandAck (no picker current_value to observe)"
         );
 
@@ -6503,9 +6492,7 @@ mod persist_tests {
     // `deriveSelectOption(..., 'thought_level', ['reasoning_effort'])` found nothing and the
     // top-right selector never showed a thinking/effort group even though claude advertises
     // it and the backend can set it.
-    use bb_session::{
-        Admission, BackendError, Capabilities, Command, CommandReceipt, SessionBackend, SessionEnvelope,
-    };
+    use bb_session::{Admission, BackendError, Capabilities, Command, CommandReceipt, SessionBackend, SessionEnvelope};
     use futures_util::stream::BoxStream;
 
     struct EffortCapsBackend;
@@ -8108,10 +8095,7 @@ mod pump_tests {
         }
     }
 
-    fn wf_container(
-        status: bb_session::SubagentStatus,
-        kind: Option<bb_session::SubagentTaskKind>,
-    ) -> SessionEvent {
+    fn wf_container(status: bb_session::SubagentStatus, kind: Option<bb_session::SubagentTaskKind>) -> SessionEvent {
         SessionEvent::SubagentUpdate {
             r#ref: "task-wf".into(),
             label: Some("wf".into()),
@@ -10152,9 +10136,7 @@ mod force_kill_tests {
     use crate::agent_task::{AgentInstance, IAgentTask};
     use crate::types::SendMessageData;
     use bb_common::{AgentKillReason, ConversationStatus};
-    use bb_session::{
-        Admission, BackendError, Capabilities, Command, CommandReceipt, SessionBackend, SessionEnvelope,
-    };
+    use bb_session::{Admission, BackendError, Capabilities, Command, CommandReceipt, SessionBackend, SessionEnvelope};
     use futures_util::stream::BoxStream;
     use std::sync::atomic::{AtomicUsize, Ordering};
 

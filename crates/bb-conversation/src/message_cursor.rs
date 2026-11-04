@@ -1,5 +1,5 @@
-use bb_db::MessagePageCursor;
 use base64::Engine;
+use bb_db::MessagePageCursor;
 
 use crate::ConversationError;
 
