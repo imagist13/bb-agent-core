@@ -1,4 +1,4 @@
-use aion_agent::output::OutputSink;
+use bbrs_agent::output::OutputSink;
 use tokio::sync::broadcast;
 
 use crate::protocol::events::{

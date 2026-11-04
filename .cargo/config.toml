@@ -1,2 +1,19 @@
 [net]
 git-fetch-with-cli = true
+
+# Local bbrs patch example. Keep this commented: an active patch makes the
+# build depend on a sibling `../bbrs` checkout, which CI machines do not have.
+# Prefer the `BBRS=/path/to/bbrs just _cargo ...` mechanism in scripts/just/cargo.*.
+#
+# [patch."https://github.com/imagist13/bbrs.git"]
+# bbrs-agent = { path = "../bbrs/crates/bbrs-agent" }
+# bbrs-compact = { path = "../bbrs/crates/bbrs-compact" }
+# bbrs-config = { path = "../bbrs/crates/bbrs-config" }
+# bbrs-mcp = { path = "../bbrs/crates/bbrs-mcp" }
+# bbrs-memory = { path = "../bbrs/crates/bbrs-memory" }
+# bbrs-process = { path = "../bbrs/crates/bbrs-process" }
+# bbrs-protocol = { path = "../bbrs/crates/bbrs-protocol" }
+# bbrs-providers = { path = "../bbrs/crates/bbrs-providers" }
+# bbrs-skills = { path = "../bbrs/crates/bbrs-skills" }
+# bbrs-tools = { path = "../bbrs/crates/bbrs-tools" }
+# bbrs-types = { path = "../bbrs/crates/bbrs-types" }

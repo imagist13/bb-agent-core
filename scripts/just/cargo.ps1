@@ -4,7 +4,7 @@ $CargoArgs = @($args)
 $cargoConfig = @()
 $restoreCargoLock = $false
 $cargoLockSnapshot = $null
-$aionrsRoot = $null
+$bbrsRoot = $null
 $crates = @()
 
 function Invoke-Native {
@@ -34,7 +34,7 @@ function Resolve-LocalPath {
     return [System.IO.Path]::GetFullPath($Path).TrimEnd([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
 }
 
-function Test-AionrsPatch {
+function Test-BbrsPatch {
     $metadataJson = & cargo @cargoConfig metadata --format-version 1
     if ($LASTEXITCODE -ne 0) {
         $script:status = $LASTEXITCODE
@@ -43,7 +43,7 @@ function Test-AionrsPatch {
     $metadata = $metadataJson | ConvertFrom-Json
 
     foreach ($crate in $crates) {
-        $expectedPath = Resolve-LocalPath (Join-Path $aionrsRoot "crates/$crate")
+        $expectedPath = Resolve-LocalPath (Join-Path $bbrsRoot "crates/$crate")
         $package = $metadata.packages | Where-Object { $_.name -eq $crate } | Select-Object -First 1
         $actualPath = if ($null -eq $package) {
             "package not found"
@@ -52,7 +52,7 @@ function Test-AionrsPatch {
         }
 
         if ($actualPath -ne $expectedPath) {
-            Write-Error "AIONRS patch was not used for $crate.`n  resolved: $actualPath`n  expected: $expectedPath"
+            Write-Error "BBRS patch was not used for $crate.`n  resolved: $actualPath`n  expected: $expectedPath"
             $script:status = 1
             exit 1
         }
@@ -61,40 +61,40 @@ function Test-AionrsPatch {
 
 $status = 0
 try {
-    if (-not [string]::IsNullOrWhiteSpace($env:AIONRS)) {
-        if (-not (Test-Path -LiteralPath $env:AIONRS -PathType Container)) {
-            Write-Error "AIONRS does not exist or is not a directory: $env:AIONRS"
+    if (-not [string]::IsNullOrWhiteSpace($env:BBRS)) {
+        if (-not (Test-Path -LiteralPath $env:BBRS -PathType Container)) {
+            Write-Error "BBRS does not exist or is not a directory: $env:BBRS"
             exit 1
         }
 
-        $aionrsRoot = (Resolve-Path -LiteralPath $env:AIONRS).ProviderPath
+        $bbrsRoot = (Resolve-Path -LiteralPath $env:BBRS).ProviderPath
         $crates = @(
-            "aion-agent",
-            "aion-compact",
-            "aion-config",
-            "aion-mcp",
-            "aion-memory",
-            "aion-process",
-            "aion-protocol",
-            "aion-providers",
-            "aion-skills",
-            "aion-tools",
-            "aion-types"
+            "bbrs-agent",
+            "bbrs-compact",
+            "bbrs-config",
+            "bbrs-mcp",
+            "bbrs-memory",
+            "bbrs-process",
+            "bbrs-protocol",
+            "bbrs-providers",
+            "bbrs-skills",
+            "bbrs-tools",
+            "bbrs-types"
         )
 
         foreach ($crate in $crates) {
-            $crateDir = Join-Path $aionrsRoot "crates/$crate"
+            $crateDir = Join-Path $bbrsRoot "crates/$crate"
             $manifest = Join-Path $crateDir "Cargo.toml"
             if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) {
-                Write-Error "AIONRS is missing ${crate}: $manifest"
+                Write-Error "BBRS is missing ${crate}: $manifest"
                 exit 1
             }
 
             $tomlPath = $crateDir.Replace("\", "/").Replace('"', '\"')
-            $cargoConfig += @("--config", "patch.'https://github.com/iOfficeAI/aionrs.git'.$crate.path = `"`"$tomlPath`"`"")
+            $cargoConfig += @("--config", "patch.'https://github.com/imagist13/bbrs.git'.$crate.path = `"`"$tomlPath`"`"")
         }
 
-        [Console]::Error.WriteLine("Using local aionrs SDK: $aionrsRoot")
+        [Console]::Error.WriteLine("Using local bbrs SDK: $bbrsRoot")
 
         if (Test-Path -LiteralPath "Cargo.lock" -PathType Leaf) {
             $cargoLockSnapshot = [System.IO.Path]::GetTempFileName()
@@ -105,27 +105,27 @@ try {
             if ($worktreeClean -and $indexClean) {
                 $restoreCargoLock = $true
             } else {
-                [Console]::Error.WriteLine("Cargo.lock already has changes; leaving successful AIONRS lockfile updates in place.")
+                [Console]::Error.WriteLine("Cargo.lock already has changes; leaving successful BBRS lockfile updates in place.")
             }
         }
 
-        [Console]::Error.WriteLine("Resolving Cargo.lock against local aionrs SDK")
+        [Console]::Error.WriteLine("Resolving Cargo.lock against local bbrs SDK")
         $updateArgs = @($cargoConfig) + @(
             "update",
-            "-p", "aion-agent",
-            "-p", "aion-compact",
-            "-p", "aion-config",
-            "-p", "aion-mcp",
-            "-p", "aion-memory",
-            "-p", "aion-process",
-            "-p", "aion-protocol",
-            "-p", "aion-providers",
-            "-p", "aion-skills",
-            "-p", "aion-tools",
-            "-p", "aion-types"
+            "-p", "bbrs-agent",
+            "-p", "bbrs-compact",
+            "-p", "bbrs-config",
+            "-p", "bbrs-mcp",
+            "-p", "bbrs-memory",
+            "-p", "bbrs-process",
+            "-p", "bbrs-protocol",
+            "-p", "bbrs-providers",
+            "-p", "bbrs-skills",
+            "-p", "bbrs-tools",
+            "-p", "bbrs-types"
         )
         Invoke-Native "cargo" $updateArgs
-        Test-AionrsPatch
+        Test-BbrsPatch
     }
 
     & cargo @cargoConfig @CargoArgs

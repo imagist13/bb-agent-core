@@ -27,23 +27,23 @@ const NOISE_SUPPRESSIONS: &[&str] = &[
     // Aionrs provider/agent debug logs include raw request bodies and SSE
     // chunks. Keep lifecycle info logs, but do not write prompt/output
     // payloads by default.
-    "aion_agent=info",
-    "aion_providers=info",
+    "bbrs_agent=info",
+    "bbrs_providers=info",
 ];
 
 const AIONRS_TARGETS: &[&str] = &[
-    "aion_agent",
-    "aion_config",
-    "aion_compact",
-    "aion_mcp",
-    "aion_providers",
-    "aion_protocol",
-    "aion_tools",
-    "aion_skills",
-    "aion_memory",
+    "bbrs_agent",
+    "bbrs_config",
+    "bbrs_compact",
+    "bbrs_mcp",
+    "bbrs_providers",
+    "bbrs_protocol",
+    "bbrs_tools",
+    "bbrs_skills",
+    "bbrs_memory",
 ];
 
-const RAW_AIONRS_PAYLOAD_TARGETS: &[&str] = &["aion_agent", "aion_providers"];
+const RAW_AIONRS_PAYLOAD_TARGETS: &[&str] = &["bbrs_agent", "bbrs_providers"];
 
 fn build_env_filter(log_level: Option<&str>) -> EnvFilter {
     let user_directives = log_level.unwrap_or("info");
@@ -379,12 +379,12 @@ mod tests {
         let subscriber = tracing_subscriber::registry().with(build_env_filter(Some("debug")));
         tracing::subscriber::with_default(subscriber, || {
             assert!(
-                !tracing::enabled!(target: "aion_agent", Level::DEBUG),
-                "aion_agent debug logs include raw request bodies"
+                !tracing::enabled!(target: "bbrs_agent", Level::DEBUG),
+                "bbrs_agent debug logs include raw request bodies"
             );
             assert!(
-                !tracing::enabled!(target: "aion_providers", Level::DEBUG),
-                "aion_providers debug logs include raw SSE chunks"
+                !tracing::enabled!(target: "bbrs_providers", Level::DEBUG),
+                "bbrs_providers debug logs include raw SSE chunks"
             );
             assert!(
                 tracing::enabled!(target: "bb_ai_agent::manager::aionrs::agent", Level::DEBUG),
@@ -396,9 +396,9 @@ mod tests {
     #[test]
     fn aionrs_file_level_suppresses_raw_provider_targets_even_when_debug_enabled() {
         let level = build_aionrs_level(Some("debug"));
-        assert!(level.contains("aion_agent=info"), "{level}");
-        assert!(level.contains("aion_providers=info"), "{level}");
-        assert!(level.contains("aion_tools=debug"), "{level}");
+        assert!(level.contains("bbrs_agent=info"), "{level}");
+        assert!(level.contains("bbrs_providers=info"), "{level}");
+        assert!(level.contains("bbrs_tools=debug"), "{level}");
     }
 
     #[test]

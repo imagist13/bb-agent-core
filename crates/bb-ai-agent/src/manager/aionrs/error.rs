@@ -1,5 +1,5 @@
-use aion_agent::error::AgentError as AionrsAgentError;
-use aion_providers::ProviderError;
+use bbrs_agent::error::AgentError as AionrsAgentError;
+use bbrs_providers::ProviderError;
 use bb_api_types::{
     AgentErrorCode, AgentErrorOwnership, AgentErrorResolution, AgentErrorResolutionKind, AgentErrorResolutionTarget,
 };

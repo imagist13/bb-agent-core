@@ -4,15 +4,15 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::error::AgentError;
-use aion_agent::bootstrap::AgentBootstrap;
-use aion_agent::engine::AgentEngine;
-use aion_agent::output::OutputSink;
-use aion_agent::output::null_sink::NullSink;
-use aion_config::config::{CliArgs, Config};
 use bb_api_types::{
     HealthStatus, ProviderHealthCheckErrorKind, ProviderHealthCheckRequest, ProviderHealthCheckResponse,
 };
 use bb_db::{IProviderRepository, models::Provider};
+use bbrs_agent::bootstrap::AgentBootstrap;
+use bbrs_agent::engine::AgentEngine;
+use bbrs_agent::output::OutputSink;
+use bbrs_agent::output::null_sink::NullSink;
+use bbrs_config::config::{CliArgs, Config};
 use regex::Regex;
 use tracing::{info, warn};
 
@@ -334,9 +334,9 @@ pub(crate) fn extract_http_status(message: &str) -> Option<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aion_config::compat::OpenAiApiMode;
     use bb_common::encrypt_string;
     use bb_db::{CreateProviderParams, DbError, UpdateProviderParams};
+    use bbrs_config::compat::OpenAiApiMode;
 
     const TEST_KEY: [u8; 32] = [0xAB; 32];
     const TEST_USER_ID: &str = "user-1";

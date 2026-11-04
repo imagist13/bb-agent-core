@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$script = Join-Path $scriptDir "aionrs-changelog-footer.ps1"
+$script = Join-Path $scriptDir "bbrs-changelog-footer.ps1"
 
 function Assert-Transform($name, $inputText, $expected) {
     $actual = ($inputText -split "`n" | & $script) -join "`n"
@@ -45,4 +45,4 @@ feat(engine): drop legacy config
 fix(engine): rename field
 "@
 
-Write-Output "aionrs-changelog-footer ps1 tests passed"
+Write-Output "bbrs-changelog-footer ps1 tests passed"

@@ -63,12 +63,12 @@ bb-cron = { path = "crates/bb-cron" }
 bb-assistant = { path = "crates/bb-assistant" }
 bb-app = { path = "crates/bb-app" }
 
-aion-agent = { git = "https://github.com/iOfficeAI/aionrs.git", tag = "v0.2.11" }
-aion-providers = { git = "https://github.com/iOfficeAI/aionrs.git", tag = "v0.2.11" }
-aion-types = { git = "https://github.com/iOfficeAI/aionrs.git", tag = "v0.2.11" }
-aion-protocol = { git = "https://github.com/iOfficeAI/aionrs.git", tag = "v0.2.11" }
-aion-config = { git = "https://github.com/iOfficeAI/aionrs.git", tag = "v0.2.11" }
-aion-mcp = { git = "https://github.com/iOfficeAI/aionrs.git", tag = "v0.2.11" }
+bbrs-agent = { git = "https://github.com/imagist13/bbrs.git", tag = "v0.1.0" }
+bbrs-providers = { git = "https://github.com/imagist13/bbrs.git", tag = "v0.1.0" }
+bbrs-types = { git = "https://github.com/imagist13/bbrs.git", tag = "v0.1.0" }
+bbrs-protocol = { git = "https://github.com/imagist13/bbrs.git", tag = "v0.1.0" }
+bbrs-config = { git = "https://github.com/imagist13/bbrs.git", tag = "v0.1.0" }
+bbrs-mcp = { git = "https://github.com/imagist13/bbrs.git", tag = "v0.1.0" }
 
 # Core framework
 tokio = { version = "1", features = ["full"] }

@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-use aion_types::message::ImageInputCapability;
+use bbrs_types::message::ImageInputCapability;
 use http::Uri;
 use serde::Deserialize;
 use tracing::error;

@@ -1,5 +1,5 @@
-use aion_types::message::ContentBlock;
 use bb_common::constants::BB_FILES_MARKER;
+use bbrs_types::message::ContentBlock;
 
 use super::build_content_blocks;
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-script="$script_dir/aionrs-changelog-footer.sh"
+script="$script_dir/bbrs-changelog-footer.sh"
 
 assert_transform() {
     local name="$1" input="$2" expected="$3"
@@ -51,4 +51,4 @@ fix(config)!: rename field' \
 'feat(engine): drop legacy config
 fix(engine): rename field'
 
-echo "aionrs-changelog-footer script tests passed"
+echo "bbrs-changelog-footer script tests passed"

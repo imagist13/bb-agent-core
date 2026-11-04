@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use aion_config::compat::OpenAiApiMode;
-use aion_types::message::ImageInputCapability;
+use bbrs_config::compat::OpenAiApiMode;
+use bbrs_types::message::ImageInputCapability;
 use serde::{Deserialize, Serialize};
 
 use crate::session_context::AgentSessionContext;
@@ -158,9 +158,9 @@ pub struct AionrsResolvedConfig {
     /// Resolved skill names from the conversation snapshot.
     pub skills: Vec<String>,
     /// Extra MCP servers to inject (team coordination or guide).
-    pub extra_mcp_servers: HashMap<String, aion_config::config::McpServerConfig>,
+    pub extra_mcp_servers: HashMap<String, bbrs_config::config::McpServerConfig>,
     /// AWS Bedrock credentials (region + access key or profile).
-    pub bedrock_config: Option<aion_config::config::BedrockConfig>,
+    pub bedrock_config: Option<bbrs_config::config::BedrockConfig>,
     /// Per-turn environment values exposed to runtime tool execution.
     pub runtime_env: Vec<(String, String)>,
     /// Prompt dump directory when development prompt dumps are enabled.

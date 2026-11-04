@@ -2,10 +2,10 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use aion_agent::session::{ForkBoundary, Session, SessionManager};
-use aion_config::compat::OpenAiApiMode;
-use aion_config::config::{McpServerConfig, TransportType};
-use aion_types::message::ImageInputCapability;
+use bbrs_agent::session::{ForkBoundary, Session, SessionManager};
+use bbrs_config::compat::OpenAiApiMode;
+use bbrs_config::config::{McpServerConfig, TransportType};
+use bbrs_types::message::ImageInputCapability;
 use bb_api_types::{
     AionrsBuildExtra, ForkSpec, ModelImageInputCapability, ModelOpenAiApiMode, ModelSettings, SessionMcpServer,
     SessionMcpTransport, TEAM_MCP_SERVER_NAME, TeamMcpStdioConfig,
@@ -539,9 +539,9 @@ fn is_openai_host(url: &str) -> bool {
         .unwrap_or(false)
 }
 
-pub(crate) fn resolve_bedrock_config(json: Option<&str>) -> Option<aion_config::config::BedrockConfig> {
+pub(crate) fn resolve_bedrock_config(json: Option<&str>) -> Option<bbrs_config::config::BedrockConfig> {
     let bc: bb_api_types::BedrockConfig = serde_json::from_str(json?).ok()?;
-    Some(aion_config::config::BedrockConfig {
+    Some(bbrs_config::config::BedrockConfig {
         region: Some(bc.region),
         access_key_id: bc.access_key_id,
         secret_access_key: bc.secret_access_key,
@@ -2122,7 +2122,7 @@ mod tests {
     }
 
     fn seeded_parent_session(dir: &Path, conversation_id: &str) -> Session {
-        use aion_types::message::{ContentBlock, Message, Role};
+        use bbrs_types::message::{ContentBlock, Message, Role};
 
         let mgr = SessionManager::new(dir.to_path_buf(), 100);
         let mut session = mgr
@@ -2141,7 +2141,7 @@ mod tests {
     }
 
     fn seeded_parent_session_with_turns(dir: &Path, conversation_id: &str) -> Session {
-        use aion_types::message::{ContentBlock, Message, Role};
+        use bbrs_types::message::{ContentBlock, Message, Role};
 
         let mgr = SessionManager::new(dir.to_path_buf(), 100);
         let mut session = mgr

@@ -1,8 +1,8 @@
 use std::sync::{Arc, RwLock};
 
-use aion_protocol::events::{ProtocolEvent, ToolCategory};
-use aion_protocol::writer::ProtocolEmitter;
 use bb_common::{Confirmation, ConfirmationOption, generate_id};
+use bbrs_protocol::events::{ProtocolEvent, ToolCategory};
+use bbrs_protocol::writer::ProtocolEmitter;
 use serde_json::json;
 use tokio::sync::broadcast;
 use tracing::debug;
@@ -110,7 +110,7 @@ impl ProtocolEmitter for BackendProtocolSink {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aion_protocol::events::ToolInfo;
+    use bbrs_protocol::events::ToolInfo;
 
     fn make_sink() -> (
         BackendProtocolSink,

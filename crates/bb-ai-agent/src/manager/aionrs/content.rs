@@ -1,4 +1,4 @@
-use aion_types::message::ContentBlock;
+use bbrs_types::message::ContentBlock;
 use bb_common::constants::BB_FILES_MARKER;
 
 const ATTACHED_FILES_HEADER: &str = "[Attached files]";

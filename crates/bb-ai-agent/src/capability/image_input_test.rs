@@ -1,4 +1,4 @@
-use aion_types::message::ImageInputCapability;
+use bbrs_types::message::ImageInputCapability;
 use serde_json::json;
 
 use super::{

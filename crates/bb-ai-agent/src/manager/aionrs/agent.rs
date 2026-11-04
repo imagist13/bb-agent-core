@@ -5,15 +5,15 @@ use std::pin::Pin;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
-use aion_agent::bootstrap::AgentBootstrap;
-use aion_agent::engine::AgentEngine;
-use aion_agent::output::OutputSink;
-use aion_agent::session::Session;
-use aion_config::compat::ProviderCompat;
-use aion_config::config::{CliArgs, Config, McpServerConfig, ProviderType};
-use aion_mcp::manager::McpManager;
-use aion_protocol::commands::{ApprovalScope, SessionMode};
-use aion_protocol::{ToolApprovalManager, ToolApprovalResult};
+use bbrs_agent::bootstrap::AgentBootstrap;
+use bbrs_agent::engine::AgentEngine;
+use bbrs_agent::output::OutputSink;
+use bbrs_agent::session::Session;
+use bbrs_config::compat::ProviderCompat;
+use bbrs_config::config::{CliArgs, Config, McpServerConfig, ProviderType};
+use bbrs_mcp::manager::McpManager;
+use bbrs_protocol::commands::{ApprovalScope, SessionMode};
+use bbrs_protocol::{ToolApprovalManager, ToolApprovalResult};
 use bb_api_types::{
     AcpConfigOptionDto, AcpConfigSelectOptionDto, AgentModeResponse, ConfigOptionConfirmation,
     GetConfigOptionsResponse, SetConfigOptionResponse, SlashCommandItem,

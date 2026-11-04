@@ -31,7 +31,7 @@
 
 use std::collections::HashSet;
 
-use aion_types::message::{ContentBlock, Message, Role};
+use bbrs_types::message::{ContentBlock, Message, Role};
 
 /// Drop orphaned assistant tool-call messages from a session's history.
 ///

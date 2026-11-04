@@ -1,5 +1,5 @@
-use aion_config::compat::OpenAiApiMode;
-use aion_types::message::ImageInputCapability;
+use bbrs_config::compat::OpenAiApiMode;
+use bbrs_types::message::ImageInputCapability;
 
 use crate::capability::image_input::resolve_image_input_capability;
 

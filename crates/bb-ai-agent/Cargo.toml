@@ -36,12 +36,12 @@ serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 which.workspace = true
-aion-agent.workspace = true
-aion-providers.workspace = true
-aion-types.workspace = true
-aion-protocol.workspace = true
-aion-config.workspace = true
-aion-mcp.workspace = true
+bbrs-agent.workspace = true
+bbrs-providers.workspace = true
+bbrs-types.workspace = true
+bbrs-protocol.workspace = true
+bbrs-config.workspace = true
+bbrs-mcp.workspace = true
 uuid.workspace = true
 agent-client-protocol = { version = "2.0.0", features = ["unstable_session_fork", "unstable_end_turn_token_usage"] }
 tokio-util = { version = "0.7", features = ["compat", "codec"] }
