@@ -153,7 +153,7 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | 前端 | `bunx tsc --noEmit`、`bun run lint`、`bun run test`、`node scripts/check-i18n.js` |
 | 端到端 | `BB_BACKEND_LOCAL_BINARY=<bbcore>` 启动 studio：默认助手 buckyball、会话落库 `type=bbrs`、技能/MCP/工具调用 |
 | 迁移 | 全新库跑完全部迁移后种子行为 `agent_type='bbrs'`、`name='bbdev'`；046/047/048 与 studio v27 有单测覆盖（旧数据升级不作为验收项） |
-| 门禁 | `grep` 检查两仓库，白名单外不得出现 `aionui|aion-|AionUi|aionrs`；白名单＝`CHANGELOG`、历史迁移 001/016/038、`aionpro`/`AionPro`、`AionHub`、`OfficeCLI`、上游 wiki/discussions 链接、readme 归属与评测视频、bbrs 内 `client_id="aionrs"` |
+| 门禁 | `grep` 检查两仓库，白名单外不得出现 `aionui|aion-|AionUi|aionrs`；白名单＝`CHANGELOG`、历史迁移与迁移回放测试（001/013/015/016/038 等，校验和锁定）、`aionpro`/`AionPro`、`AionHub`（外部项目）、`OfficeCLI`、上游 issue/wiki/discussions 链接、`AGENTS.md` 与 `bb-session` 中的抓包路径及 `aionCore` 历史抓包说明、`bb-team/docs/phase1` 历史审计、readme 归属与评测视频、bbrs 内 `client_id="aionrs"` |
 
 ## 6. 风险
 
