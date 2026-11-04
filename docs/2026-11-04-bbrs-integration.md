@@ -14,8 +14,8 @@
 - 依赖声明用 **git + tag** 保证可复现；本地开发用 **`BBRS` 环境变量注入
   `--config patch...`** 指向同级 `../bbrs` 源码，改引擎无需提交/推送；
 - agent 的持久化标识最终值统一为 **`bbrs`**，显示名保留 `bbdev`；
-- 所有改名遵循 **双读 + 迁移**：新写入用新标识，读取同时兼容旧值，
-  数据库提供一次性迁移，不破坏历史会话、旧协议标记和旧扩展。
+- **不保留兼容**：运行期只识别 `bbrs`；存量标识、协议标记与团队快照由
+  一次性数据库迁移改写，不双读旧值。
 
 ## 1. 范围与约束
 
@@ -85,6 +85,7 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | `AIONRS_MODE_OPTION_ID`（`agent.rs:621-644`） | `BBRS_MODE_OPTION_ID`，值 `"mode"` 不变 |
 | `.aionrs.toml` 测试夹具（`agent_test.rs:70,99`） | `.bbrs.toml` |
 | DB 种子/迁移 `agent_type='aionrs'`、`'Aion CLI'`、`aion.svg`（`bb-db/migrations/001、015、016、038`） | 新增迁移 046 把存量行改写为 `agent_type='bbrs'`、显示名/logo 更新（历史迁移不可编辑，校验和锁定） |
+| `messages.content` 中的 `[[AION_*]]` 标记、`teams.agents` 快照中的 `backend` / `conversation_type` | 新增迁移 047 原地改写为 `[[BB_*]]` / `bbrs`（存量数据只在这里改一次） |
 | `parse_agent_type`（`bb-ai-agent/src/registry.rs:1188`、`bb-channel/src/message_service.rs:392`、`bb-conversation/src/service.rs:212`） | 只匹配 `bbrs` |
 | `bb-mcp/src/adapters/aionrs.rs`：`CLI_NAME="aionrs"`、`McpSource::Aionrs` | `bbrs` / `McpSource::Bbrs` |
 | `bb-system/src/version.rs` `DEFAULT_REPO="iOfficeAI/AionUi"` | `imagist13/bb-studio` |
@@ -100,7 +101,7 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | 位置 | 目标 |
 |---|---|
 | `assistantTypes.ts`、`detectedAgent.ts`、`agentTypes.ts`、`agentTypeSupportPolicy.ts`、`ipcBridge.ts`、`apiModelMapper.ts`、`storage.ts`、`availability.ts` | `'aionrs'` → `'bbrs'`，不读取旧值 |
-| `process/services/database/migrations.ts` | 新增迁移：`CHECK(type IN (..., 'bbrs'))` 并重写存量 `'aionrs'`（表重建） |
+| `process/services/database/migrations.ts` | 新增迁移 v27：把存量 `conversations.type='aionrs'`、团队快照 `backend` 与 `messages.content` 中的旧标记改写为 `bbrs` / `[[BB_*]]`（v22 已移除 type CHECK，无需重建表） |
 | `renderer/pages/conversation/platforms/aionrs/` 及 `Aionrs*` 组件/hooks | `platforms/bbrs/`、`Bbrs*`，同步引用与测试 |
 | `common/config/constants.ts:57-68` 协议标记值 | `[[BB_*]]`，不解析旧标记 |
 | `AION_CLI_PATH`、`~/.bb/bin/aion-<platform>-<arch>`、PATH 中的 `aion` | `BBRS_CLI_PATH`、`bbrs-<platform>-<arch>`、`bbrs` |
@@ -127,7 +128,7 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 
 1. **Phase 0**：本文件，单独提交；
 2. **Phase 1**：依赖上游与构建脚本切换（只改依赖声明、import 名、tracing target，不改行为）；
-3. **Phase 2**：后端持久化/协议标识双读 + DB 迁移；
+3. **Phase 2**：后端持久化/协议标识切换 + DB 迁移（只认新值）；
 4. **Phase 3**：前端 agent 标识与协议（与 Phase 2 同批发布）；
 5. **Phase 4**：前端品牌清理；
 6. **Phase 5**：端到端验收。
@@ -142,7 +143,7 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | bbcore 产物 | `cargo build -p bb-app`，运行 `bbcore --help` |
 | 前端 | `bunx tsc --noEmit`、`bun run lint`、`bun run test`、`node scripts/check-i18n.js` |
 | 端到端 | `BB_BACKEND_LOCAL_BINARY=<bbcore>` 启动 studio：默认助手 buckyball、会话落库 `type=bbrs`、技能/MCP/工具调用 |
-| 兼容回归 | 旧 `agent_type='aionrs'` 行、旧 `[[AION_*]]` 文本、旧 `.aionrs.toml`/会话目录、旧扩展清单 |
+| 迁移回归 | 含旧 `agent_type='aionrs'`、`[[AION_*]]` 标记、团队快照的库升级后全部变为 `bbrs` / `[[BB_*]]` |
 | 门禁 | `grep` 检查两仓库，白名单外不得出现 `aionui|aion-|AionUi|aionrs` |
 
 ## 6. 风险
@@ -150,16 +151,16 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 - `workspace-hack` 作为外部 git 依赖可能增大构建面；异常时先用本地 patch 验证，
   再评估是否从 bbrs 对外 crate 中移除该依赖（改动 bbrs 需单独立项）。
 - bbrs 包版本 0.2.11 与 tag v0.1.0 不一致：依赖以 tag 锁定；统一版本时一并更新。
-- 双读路径漏改会表现为历史会话/旧扩展失效，用兼容性测试兜底。
+- 迁移漏改会表现为历史会话/旧团队失效；046/047 与 studio v27 覆盖标识列、消息标记和团队快照。
 - DB 迁移不可逆：迁移前备份测试库/用户库；studio 侧遵循其迁移与备份机制。
 - 协议标记与扩展清单是跨仓契约，后端与前端必须同批发布。
 - 每个 Phase 独立提交，便于整段回滚。
 
 ## 7. 进度
 
-- [ ] Phase 0 总文档提交
-- [ ] Phase 1 后端依赖切换 + 构建脚本
-- [ ] Phase 2 后端标识双读 + 迁移
-- [ ] Phase 3 前端标识与协议
+- [x] Phase 0 总文档提交
+- [x] Phase 1 后端依赖切换 + 构建脚本
+- [x] Phase 2 后端标识切换 + 迁移（046/047）
+- [x] Phase 3 前端标识与协议（studio v27）
 - [ ] Phase 4 前端品牌清理
 - [ ] Phase 5 端到端验收
