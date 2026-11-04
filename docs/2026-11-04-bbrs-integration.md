@@ -187,4 +187,44 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
   含默认助手 `buckyball`；创建会话后 `conversations.type='bbrs'`，临时工作区名为
   `bbrs-temp-<id>`；直接读库确认 `agent_metadata` 种子行为 `bbrs`/`bbdev`。
 - studio：`tsc --noEmit`、`oxlint`（0 error）、`oxfmt --check`、`check-i18n` 通过；新增
-  v27 迁移单测通过。Electron 窗口未手工点击，接口冒烟代替。
+  v27 迁移单测通过。
+- Electron 端到端：本地以 `BB_BACKEND_LOCAL_BINARY` 指向 `target/debug/bbcore.exe` 启动
+  `bun run dev`，启动正常、会话与默认助手可用（用户手工验证）。
+
+## 8. 后续待办（本轮不做，之后再解决）
+
+以下两项已确认不在本轮范围内，记录在此以免遗漏。
+
+### 8.1 AionHub / 上游 wiki 链接：只改可见文案，保留 URL
+
+目标只是降低品牌可见度，**不改任何链接地址**。涉及位置（`bb-studio`）：
+
+| 位置 | 现状 |
+|---|---|
+| `packages/desktop/src/renderer/services/i18n/locales/*/settings.json` | `marketContributionAction`（"Open a PR on AionHub" 等）、`marketComingSoon`（"AionHub market is coming soon" 等），共 12 个语言包 |
+| `packages/desktop/src/renderer/pages/settings/AgentSettings/AgentHubModal.tsx:17,24,104-106` | `AION_HUB_REPO_URL = 'https://github.com/iOfficeAI/AionHub'`、`openAionHubRepo`、`defaultValue: 'Open a PR on AionHub'` |
+| `scripts/prepareHubResources.js:4,23-24` | 注释中的 AionHub 说明与下载基址（基址保留，仅注释文案可改） |
+| `docs/readme/readme_*.md`（9 语言） | 上游 wiki / discussions / issues 链接的**链接文字** |
+
+注意：语言包只改 value 不改 key，改完仍需 `node scripts/check-i18n.js`；链接文字按各语言翻译改写。
+
+### 8.2 bb-studio 遗留格式检查失败（9 个文件）
+
+`bun run format:check`（oxfmt）当前有 9 个文件不通过，均自初始导入 `eb00c6c` 起就存在，
+与本轮改动无关：
+
+```
+docs/prds/agent-browser/prd.md
+package.json
+packages/desktop/src/process/services/autoUpdaterService.ts
+packages/desktop/src/process/utils/initStorage.ts
+packages/desktop/src/process/utils/runBackendMigrations.ts
+packages/desktop/src/sentry.ts
+packages/web-cli/src/ensureAdminPassword.ts
+tests/unit/assets/verifyBundledBbcoreResources.test.ts
+tests/unit/renderer/markdownLocalFileLink.test.ts
+```
+
+处理方式：`bun run format` 一次性格式化，**单独提交**（`style: apply pending oxfmt formatting`），
+不与功能改动混在一起。优先原因：`just push` 的 pre-push 门禁包含 format-check，
+在这 9 个文件修好之前 studio 侧的 `just push` 会直接失败。
