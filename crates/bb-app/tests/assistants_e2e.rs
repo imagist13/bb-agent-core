@@ -209,7 +209,7 @@ async fn fixture() -> Fixture {
         }
     });
     std::fs::write(
-        ext_dir.join("aion-extension.json"),
+        ext_dir.join("bb-extension.json"),
         serde_json::to_vec_pretty(&ext_manifest).unwrap(),
     )
     .unwrap();

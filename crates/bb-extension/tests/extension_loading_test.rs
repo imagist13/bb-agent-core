@@ -30,7 +30,7 @@ fn write_manifest_full(dir: &Path, name: &str, version: &str, engine_bb: Option<
         manifest["api_version"] = serde_json::json!(api);
     }
     fs::write(
-        dir.join("aion-extension.json"),
+        dir.join("bb-extension.json"),
         serde_json::to_vec_pretty(&manifest).unwrap(),
     )
     .unwrap();
@@ -126,12 +126,12 @@ fn el3_invalid_manifest_skipped_others_load() {
 
     // Invalid JSON.
     let bad = create_ext_dir(tmp.path(), "bad-json");
-    fs::write(bad.join("aion-extension.json"), b"{ broken json").unwrap();
+    fs::write(bad.join("bb-extension.json"), b"{ broken json").unwrap();
 
     // Missing required fields.
     let incomplete = create_ext_dir(tmp.path(), "incomplete");
     fs::write(
-        incomplete.join("aion-extension.json"),
+        incomplete.join("bb-extension.json"),
         serde_json::to_vec_pretty(&serde_json::json!({"name": "incomplete"})).unwrap(),
     )
     .unwrap();

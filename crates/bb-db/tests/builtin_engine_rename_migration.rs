@@ -110,6 +110,7 @@ async fn builtin_engine_rows_and_payloads_are_rewritten_to_bbrs() {
 
     run_migration(&pool, 46).await;
     run_migration(&pool, 47).await;
+    run_migration(&pool, 48).await;
 
     let agent_type: String = sqlx::query("SELECT agent_type FROM agent_metadata WHERE id = '632f31d2'")
         .fetch_one(&pool)
@@ -131,6 +132,15 @@ async fn builtin_engine_rows_and_payloads_are_rewritten_to_bbrs() {
         .unwrap()
         .get(0);
     assert_eq!(skills_dirs, r#"[".bbrs/skills"]"#);
+
+    // The management UI renders `agent_metadata.name` verbatim, so the seed
+    // label has to move with the identity (migration 048).
+    let name: String = sqlx::query("SELECT name FROM agent_metadata WHERE id = '632f31d2'")
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+        .get(0);
+    assert_eq!(name, "bbdev");
 
     let conversation_type: String = sqlx::query("SELECT type FROM conversations WHERE id = 'conv-old'")
         .fetch_one(&pool)

@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 
 use tracing::{debug, warn};
 
-use crate::constants::{EXTENSION_API_VERSION, EXTENSION_MANIFEST_FILE, EXTENSIONS_DIR_NAME};
+use crate::constants::{
+    EXTENSION_API_VERSION, EXTENSION_MANIFEST_FILE, EXTENSIONS_DIR_NAME, LEGACY_EXTENSION_MANIFEST_FILE,
+};
 use crate::manifest::parse_manifest_in_dir;
 use crate::types::{ExtensionSource, ExtensionState, LoadedExtension};
 
@@ -156,6 +158,23 @@ pub fn load_all(scan_paths: &[ScanPath]) -> Vec<LoadedExtension> {
     result
 }
 
+/// Resolve the manifest file for one extension directory.
+///
+/// The current filename wins when both exist. Extensions installed before the
+/// fork renamed the manifest keep loading from the legacy filename, so an
+/// upgrade does not silently drop them.
+pub(crate) fn resolve_manifest_path(ext_dir: &Path) -> PathBuf {
+    let current = ext_dir.join(EXTENSION_MANIFEST_FILE);
+    if current.exists() {
+        return current;
+    }
+    let legacy = ext_dir.join(LEGACY_EXTENSION_MANIFEST_FILE);
+    if legacy.exists() {
+        return legacy;
+    }
+    current
+}
+
 /// Scan a single directory for extension subdirectories containing a
 /// valid manifest file.
 fn scan_directory(dir: &Path, source: ExtensionSource) -> Vec<LoadedExtension> {
@@ -177,7 +196,7 @@ fn scan_directory(dir: &Path, source: ExtensionSource) -> Vec<LoadedExtension> {
             continue;
         }
 
-        let manifest_path = entry_path.join(EXTENSION_MANIFEST_FILE);
+        let manifest_path = resolve_manifest_path(&entry_path);
         match load_single_extension(&manifest_path, &entry_path, source) {
             Ok(ext) => {
                 debug!(name = %ext.manifest.name, dir = %entry_path.display(), "loaded extension");
@@ -384,6 +403,49 @@ mod tests {
         assert_eq!(result[0].manifest.version, "1.0.0");
         assert_eq!(result[0].source, ExtensionSource::Local);
         assert!(result[0].state.enabled);
+    }
+
+    #[test]
+    fn scan_loads_extension_with_legacy_manifest_name() {
+        let tmp = TempDir::new().unwrap();
+        let ext_dir = tmp.path().join("pre-fork-ext");
+        fs::create_dir(&ext_dir).unwrap();
+        fs::write(
+            ext_dir.join(LEGACY_EXTENSION_MANIFEST_FILE),
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "name": "pre-fork-ext",
+                "version": "1.0.0"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let result = scan_directory(tmp.path(), ExtensionSource::Local);
+
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].manifest.name, "pre-fork-ext");
+    }
+
+    #[test]
+    fn scan_prefers_current_manifest_over_legacy() {
+        let tmp = TempDir::new().unwrap();
+        let ext_dir = tmp.path().join("both-ext");
+        fs::create_dir(&ext_dir).unwrap();
+        write_manifest(&ext_dir, "current-name", "2.0.0");
+        fs::write(
+            ext_dir.join(LEGACY_EXTENSION_MANIFEST_FILE),
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "name": "legacy-name",
+                "version": "1.0.0"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let result = scan_directory(tmp.path(), ExtensionSource::Local);
+
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].manifest.name, "current-name");
     }
 
     #[test]

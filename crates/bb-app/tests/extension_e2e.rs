@@ -36,7 +36,7 @@ fn write_legacy_extension_fixture(tmp: &TempDir) -> std::path::PathBuf {
     std::fs::write(ext_dir.join("themes/dark.css"), ":root { --legacy-bg: #111; }").unwrap();
 
     std::fs::write(
-        ext_dir.join("aion-extension.json"),
+        ext_dir.join("bb-extension.json"),
         serde_json::to_vec_pretty(&json!({
             "name": "legacy-suite",
             "displayName": "Legacy Suite",

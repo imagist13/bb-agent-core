@@ -706,7 +706,7 @@ mod tests {
         let ext_dir = ext_root.join("hello");
         std::fs::create_dir_all(ext_dir.join("settings")).unwrap();
         std::fs::write(
-            ext_dir.join("aion-extension.json"),
+            ext_dir.join("bb-extension.json"),
             serde_json::to_vec_pretty(&serde_json::json!({
                 "name": "hello",
                 "version": "1.0.0"

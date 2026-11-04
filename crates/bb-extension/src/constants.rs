@@ -1,5 +1,10 @@
 /// Manifest filename that identifies an extension directory.
-pub const EXTENSION_MANIFEST_FILE: &str = "aion-extension.json";
+pub const EXTENSION_MANIFEST_FILE: &str = "bb-extension.json";
+
+/// Pre-fork manifest filename. It is still read so extensions installed before
+/// the rename keep loading; newly published manifests must use
+/// [`EXTENSION_MANIFEST_FILE`].
+pub const LEGACY_EXTENSION_MANIFEST_FILE: &str = "aion-extension.json";
 
 /// Default subdirectory name for extensions.
 pub const EXTENSIONS_DIR_NAME: &str = "extensions";
@@ -20,7 +25,7 @@ pub const DEBOUNCE_MS: u64 = 1000;
 pub const STATE_PERSIST_DEBOUNCE_MS: u64 = 500;
 
 /// Reserved extension name prefixes that third-party extensions cannot use.
-pub const RESERVED_NAME_PREFIXES: &[&str] = &["aion-", "internal-", "builtin-", "system-"];
+pub const RESERVED_NAME_PREFIXES: &[&str] = &["bb-", "internal-", "builtin-", "system-"];
 
 /// Preset agent type identifiers.
 pub const PRESET_AGENT_TYPES: &[&str] = &["gemini", "claude", "codex", "codebuddy", "opencode"];
@@ -114,12 +119,14 @@ mod tests {
 
     #[test]
     fn test_manifest_file_name() {
-        assert_eq!(EXTENSION_MANIFEST_FILE, "aion-extension.json");
+        assert_eq!(EXTENSION_MANIFEST_FILE, "bb-extension.json");
+        assert_eq!(LEGACY_EXTENSION_MANIFEST_FILE, "aion-extension.json");
+        assert_ne!(EXTENSION_MANIFEST_FILE, LEGACY_EXTENSION_MANIFEST_FILE);
     }
 
     #[test]
     fn test_reserved_prefixes_contains_expected() {
-        assert!(RESERVED_NAME_PREFIXES.contains(&"aion-"));
+        assert!(RESERVED_NAME_PREFIXES.contains(&"bb-"));
         assert!(RESERVED_NAME_PREFIXES.contains(&"internal-"));
         assert!(RESERVED_NAME_PREFIXES.contains(&"builtin-"));
         assert!(RESERVED_NAME_PREFIXES.contains(&"system-"));

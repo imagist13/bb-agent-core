@@ -57,7 +57,7 @@ fn write_extension_manifest(ext_dir: &std::path::Path, name: &str, version: &str
         "version": version,
     });
     std::fs::write(
-        ext_dir.join("aion-extension.json"),
+        ext_dir.join("bb-extension.json"),
         serde_json::to_vec_pretty(&manifest).unwrap(),
     )
     .unwrap();
@@ -322,7 +322,7 @@ async fn verify_installation_catches_invalid_manifest() {
     let h = setup();
     let ext_dir = h.hub_dir.path().join("bad-ext");
     std::fs::create_dir_all(&ext_dir).unwrap();
-    std::fs::write(ext_dir.join("aion-extension.json"), b"not valid json").unwrap();
+    std::fs::write(ext_dir.join("bb-extension.json"), b"not valid json").unwrap();
 
     let result = h.installer.verify_installation(&ext_dir);
     assert!(result.is_err());
@@ -331,8 +331,8 @@ async fn verify_installation_catches_invalid_manifest() {
 #[tokio::test]
 async fn verify_installation_catches_reserved_name() {
     let h = setup();
-    let ext_dir = h.hub_dir.path().join("aion-bad");
-    write_extension_manifest(&ext_dir, "aion-bad", "1.0.0");
+    let ext_dir = h.hub_dir.path().join("bb-bad");
+    write_extension_manifest(&ext_dir, "bb-bad", "1.0.0");
 
     let result = h.installer.verify_installation(&ext_dir);
     assert!(result.is_err());

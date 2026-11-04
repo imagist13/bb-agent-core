@@ -340,7 +340,7 @@ pub struct LifecycleHooks {
     pub on_deactivate: Option<String>,
 }
 
-/// Complete extension manifest parsed from `aion-extension.json`.
+/// Complete extension manifest parsed from `bb-extension.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ExtensionManifest {
     pub name: String,

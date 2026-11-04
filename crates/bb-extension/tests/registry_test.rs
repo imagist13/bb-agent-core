@@ -69,7 +69,7 @@ fn write_fixtures(tmp: &TempDir, extensions: &[LoadedExtension]) -> (std::path::
             "description": ext.manifest.description,
         });
         std::fs::write(
-            dir.join("aion-extension.json"),
+            dir.join("bb-extension.json"),
             serde_json::to_vec_pretty(&manifest).unwrap(),
         )
         .unwrap();
@@ -326,7 +326,7 @@ async fn sp_enable_disable_persists_through_reload() {
     let ext_a_dir = ext_dir.join("ext-a");
     std::fs::create_dir_all(&ext_a_dir).unwrap();
     std::fs::write(
-        ext_a_dir.join("aion-extension.json"),
+        ext_a_dir.join("bb-extension.json"),
         serde_json::to_vec_pretty(&serde_json::json!({
             "name": "ext-a",
             "version": "1.0.0",

@@ -86,6 +86,8 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | `.aionrs.toml` 测试夹具（`agent_test.rs:70,99`） | `.bbrs.toml` |
 | DB 种子/迁移 `agent_type='aionrs'`、`'Aion CLI'`、`aion.svg`（`bb-db/migrations/001、015、016、038`） | 新增迁移 046 把存量行改写为 `agent_type='bbrs'`、显示名/logo 更新（历史迁移不可编辑，校验和锁定） |
 | `messages.content` 中的 `[[AION_*]]` 标记、`teams.agents` 快照中的 `backend` / `conversation_type` | 新增迁移 047 原地改写为 `[[BB_*]]` / `bbrs`（存量数据只在这里改一次） |
+| `agent_metadata.name='Aion CLI'`（管理界面直接渲染该列） | 新增迁移 048 改写为 `bbdev`（与 `AgentType::Bbrs::display_name()` 一致） |
+| 扩展清单 `aion-extension.json`、保留名前缀 `aion-`（`bb-extension/src/constants.rs`） | `bb-extension.json` / `bb-`，加载器回退读取旧文件名（已装扩展不失效） |
 | `parse_agent_type`（`bb-ai-agent/src/registry.rs:1188`、`bb-channel/src/message_service.rs:392`、`bb-conversation/src/service.rs:212`） | 只匹配 `bbrs` |
 | `bb-mcp/src/adapters/aionrs.rs`：`CLI_NAME="aionrs"`、`McpSource::Aionrs` | `bbrs` / `McpSource::Bbrs` |
 | `bb-system/src/version.rs` `DEFAULT_REPO="iOfficeAI/AionUi"` | `imagist13/bb-studio` |
@@ -120,9 +122,12 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | `.claude/skills/bump-version/SKILL.md`、`docs/contributing/development.md` | 模板/文档 URL |
 | `docs/readme/*`（9 语言）、`.bb/FEATURE_CHANNELS*.md` | “Aion UI / Aion CLI / Aion 助手” → “BBUI / bbrs / BB 助手” |
 | `styles/arco-override.css` `--aion-*`、`AionSelect`、`aion-select`、`aion-dir-input` | `--bb-*`、`BbSelect`、`bb-select`、`bb-dir-input` |
-| 扩展消息 `aion:init` / `aion:get-locale`，清单 `aion-extension.json`、schema | `bb:*`、`bb-extension.json`、`bb-extension-v1.json`，双读旧名 |
+| 基础组件 `components/base/Aion{Collapse,InlineSearchInput,Modal,ScrollArea,SearchInput,Select,Steps}` | `Bb*`，同步 68 个引用文件 |
+| `WebviewHost` 类名 `aion-url-viewer-toolbar`、sessionStorage 键 `aion:last-non-settings-path` | `bb-url-viewer-toolbar`、`bb:last-non-settings-path` |
+| 扩展消息 `aion:init` / `aion:get-locale`，清单 `aion-extension.json`、schema | `bb:*`、`bb-extension.json`、`bb-extension-v1.json`（后端常量同步改名） |
 
-保留：第三方 API 名（Anthropic/Claude）、上游历史链接、LICENSE。
+保留：第三方 API 名（Anthropic/Claude/OfficeCLI）、`AionHub`（外部项目，内容仍由上游提供）、
+上游 wiki/discussions 帮助链接与 readme 中的上游归属/评测视频、LICENSE。
 
 ## 4. 执行顺序
 
@@ -144,7 +149,7 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 | 前端 | `bunx tsc --noEmit`、`bun run lint`、`bun run test`、`node scripts/check-i18n.js` |
 | 端到端 | `BB_BACKEND_LOCAL_BINARY=<bbcore>` 启动 studio：默认助手 buckyball、会话落库 `type=bbrs`、技能/MCP/工具调用 |
 | 迁移回归 | 含旧 `agent_type='aionrs'`、`[[AION_*]]` 标记、团队快照的库升级后全部变为 `bbrs` / `[[BB_*]]` |
-| 门禁 | `grep` 检查两仓库，白名单外不得出现 `aionui|aion-|AionUi|aionrs` |
+| 门禁 | `grep` 检查两仓库，白名单外不得出现 `aionui|aion-|AionUi|aionrs`；白名单＝`CHANGELOG`、历史迁移 001/016/038、`aionpro`/`AionPro`、`AionHub`、`OfficeCLI`、上游 wiki/discussions 链接、readme 归属与评测视频、bbrs 内 `client_id="aionrs"` |
 
 ## 6. 风险
 
@@ -162,5 +167,5 @@ tag 是 `v0.1.0`。Cargo 以 tag 锁定源码，版本号不影响解析；后�
 - [x] Phase 1 后端依赖切换 + 构建脚本
 - [x] Phase 2 后端标识切换 + 迁移（046/047）
 - [x] Phase 3 前端标识与协议（studio v27）
-- [ ] Phase 4 前端品牌清理
+- [x] Phase 4 品牌清理（studio 组件/CSS/扩展协议/URL；后端扩展清单 + 迁移 048）
 - [ ] Phase 5 端到端验收
