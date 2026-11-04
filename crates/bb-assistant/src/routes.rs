@@ -126,7 +126,7 @@ async fn import(
 
 /// Serve the raw avatar bytes for an assistant. Content-Type inferred from the
 /// file extension (png/jpg/svg default). Extensions return 404 — the frontend
-/// serves those via `aion-asset://`.
+/// serves those through its own asset protocol.
 async fn get_avatar(
     State(state): State<AssistantRouterState>,
     Extension(current_user): Extension<CurrentUser>,

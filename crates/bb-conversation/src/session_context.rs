@@ -807,7 +807,7 @@ mod tests {
             Arc::new(SqliteAgentMetadataRepository::new(pool.clone()));
         let acp_session_repo: Arc<dyn IAcpSessionRepository> = Arc::new(SqliteAcpSessionRepository::new(pool));
         let workspace_root =
-            std::env::temp_dir().join(format!("aion-session-context-test-{}", bb_common::generate_short_id()));
+            std::env::temp_dir().join(format!("bb-session-context-test-{}", bb_common::generate_short_id()));
         TestRepos {
             workspace_root,
             metadata_repo,

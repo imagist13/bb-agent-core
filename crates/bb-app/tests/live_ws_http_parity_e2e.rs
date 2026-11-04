@@ -847,7 +847,7 @@ async fn run_backend_session_title(backend: &str) {
 /// what "it" refers to, which is exactly what the secret word catches.
 async fn run_backend_resume(backend: &str) {
     let db = bb_db::init_database_memory().await.unwrap();
-    let secret = format!("AION-{}", bb_common::now_ms() % 100_000);
+    let secret = format!("BB-{}", bb_common::now_ms() % 100_000);
 
     let ws_dir = std::env::temp_dir().join(format!("live-resume-{backend}-{}", bb_common::now_ms()));
     std::fs::create_dir_all(&ws_dir).unwrap();
@@ -1262,7 +1262,7 @@ async fn run_backend_permission_prompt(backend: &str) {
     // under codex's default `workspace-write` sandbox, so an in-workspace path
     // makes the test's own premise false for that backend — the first draft did
     // exactly that and read codex's correct silence as "the CLI stopped asking".
-    let outside = std::env::temp_dir().join(format!("aion-approval-{}.txt", bb_common::now_ms()));
+    let outside = std::env::temp_dir().join(format!("bb-approval-{}.txt", bb_common::now_ms()));
     let frames = connect_ws_recorder(app.addr, &app.token).await;
     http_json(
         &app,
