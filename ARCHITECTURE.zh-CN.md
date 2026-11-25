@@ -39,7 +39,7 @@ bb-common 没有任何内部依赖。
 
 ## Crate 层级
 
-项目采用 Cargo workspace 组织，共 24 个 crate，分为四层：
+项目采用 Cargo workspace 组织，共 26 个 crate，分为四层：
 
 ### 基础层（Foundation）
 
@@ -83,6 +83,9 @@ bb-common 没有任何内部依赖。
 | `bb-extension` | 扩展注册中心、Hub 管理、技能发现与安装 |
 | `bb-shell` | Shell 命令执行、语音转文字 |
 | `bb-assistant` | Assistant 配置与管理 |
+| `bb-session-message` | 跨会话消息投递：排队、限流、可提及目标，复用人工发送路径完成投递 |
+| `bb-sidebar` | 侧边栏读模型：由后端负责会话分类、排序、窗口化和置顶状态 |
+| `bb-skill-runtime` | 只读、会话级的技能消费（`bbcore skills list\|show\|cat`），含运行时令牌校验 |
 
 ### 组装层（Composition）
 

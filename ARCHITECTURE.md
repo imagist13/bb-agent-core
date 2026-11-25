@@ -39,7 +39,7 @@ and bb-common has zero internal dependencies.
 
 ## Crate Hierarchy
 
-The project is organized as a Cargo workspace with 24 crates across four layers:
+The project is organized as a Cargo workspace with 26 crates across four layers:
 
 ### Foundation
 
@@ -83,6 +83,9 @@ Each crate owns an independent business domain. They remain loosely coupled from
 | `bb-extension` | Extension registry, hub management, skill discovery and installation |
 | `bb-shell` | Shell command execution, speech-to-text |
 | `bb-assistant` | Assistant configuration and management |
+| `bb-session-message` | Cross-session message delivery: queueing, rate limiting, mention targets, delegation to the human send path |
+| `bb-sidebar` | Sidebar read model: backend-owned session classification, ordering, windowing, and pin state |
+| `bb-skill-runtime` | Read-only, conversation-scoped skill consumption (`bbcore skills list\|show\|cat`) with runtime-token validation |
 
 ### Composition
 
