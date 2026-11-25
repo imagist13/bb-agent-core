@@ -8,7 +8,7 @@ use bb_api_types::{
 };
 use bb_common::ProviderWithModel;
 use bb_db::IMcpServerRepository;
-use bb_db::models::McpServerRow;
+use bb_db::models::{McpServerRow, Provider};
 use bb_realtime::EventBroadcaster;
 use bb_runtime::ensure_runtime_command_with_reporter;
 use bbrs_agent::session::{ForkBoundary, Session, SessionManager};
@@ -43,6 +43,76 @@ fn merge_skill_index_into_system_prompt(system_prompt: Option<String>, index: &s
         (Some(prompt), false) => Some(format!("{prompt}\n\n{index}")),
         (None, false) => Some(index.to_owned()),
     }
+}
+
+/// Resolve the provider row a bbrs session runs on.
+///
+/// A stored `provider_id` is authoritative: when it no longer exists the build
+/// fails with an actionable message instead of silently moving the user's
+/// model (and API key) to another provider.
+///
+/// An empty id is the canonical "no provider selected" sentinel produced by
+/// `bb-conversation`'s `provider_model_from_conversation_row`; for those rows
+/// we take the first enabled provider that lists `model_id` — the same rule
+/// team provisioning and the model picker use. `"bbrs"` is treated the same way
+/// because older provisioning persisted the backend name in place of a
+/// provider id; a real provider with that id is still found first when it
+/// exists.
+async fn resolve_provider_row(
+    deps: &AgentFactoryDeps,
+    ctx: &FactoryContext,
+    provider_id: &str,
+    model_id: &str,
+) -> Result<Provider, AgentError> {
+    let repo = deps.provider_repo.as_ref();
+    let unresolved = provider_id.is_empty() || provider_id == "bbrs";
+
+    if !unresolved {
+        return repo
+            .find_by_id(&ctx.user_id, provider_id)
+            .await
+            .map_err(|e| AgentError::internal(format!("Failed to load provider config: {e}")))?
+            .ok_or_else(|| {
+                warn!(
+                    conversation_id = %ctx.conversation_id,
+                    provider_id,
+                    "bbrs provider referenced by the conversation no longer exists"
+                );
+                AgentError::bad_request(format!(
+                    "Provider '{provider_id}' not found. Add it back in Settings, or pick a model for this agent again, then retry."
+                ))
+            });
+    }
+
+    if model_id.is_empty() {
+        return Err(AgentError::bad_request(
+            "No model is selected for this agent. Choose a model in the model selector, then retry.".to_owned(),
+        ));
+    }
+
+    let provider = repo
+        .list(&ctx.user_id)
+        .await
+        .map_err(|e| AgentError::internal(format!("Failed to load provider config: {e}")))?
+        .into_iter()
+        .filter(|provider| provider.enabled)
+        .find(|provider| {
+            serde_json::from_str::<Vec<String>>(&provider.models)
+                .unwrap_or_default()
+                .iter()
+                .any(|candidate| candidate == model_id)
+        });
+
+    provider.ok_or_else(|| {
+        warn!(
+            conversation_id = %ctx.conversation_id,
+            model = %model_id,
+            "bbrs model is not offered by any enabled provider"
+        );
+        AgentError::bad_request(format!(
+            "No enabled model provider offers '{model_id}'. Add or enable a provider that lists this model in Settings, then retry."
+        ))
+    })
 }
 
 pub(super) async fn build(
@@ -123,23 +193,17 @@ pub(super) async fn build(
         );
     }
 
-    let provider_id = &model.provider_id;
-    let row = deps
-        .provider_repo
-        .find_by_id(&ctx.user_id, provider_id)
-        .await
-        .map_err(|e| AgentError::internal(format!("Failed to load provider config: {e}")))?
-        .ok_or_else(|| AgentError::bad_request(format!("Provider '{provider_id}' not found")))?;
-
-    let api_key = bb_common::decrypt_string(&row.api_key_encrypted, &deps.encryption_key)
-        .map_err(|e| AgentError::internal(e.to_string()))?;
-
     let model_id = model
         .use_model
         .as_deref()
         .filter(|s| !s.is_empty())
         .unwrap_or(&model.model)
         .to_owned();
+
+    let row = resolve_provider_row(&deps, &ctx, &model.provider_id, &model_id).await?;
+
+    let api_key = bb_common::decrypt_string(&row.api_key_encrypted, &deps.encryption_key)
+        .map_err(|e| AgentError::internal(e.to_string()))?;
 
     let provider = map_bbrs_provider(&row.platform, &model_id, row.model_protocols.as_deref())?;
     let model_overrides = resolve_model_compat_overrides(&model_id, &row.model_settings)?;

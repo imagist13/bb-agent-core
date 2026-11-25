@@ -5756,6 +5756,47 @@ async fn provisioning_writes_typed_team_binding_for_create_and_add_agent() {
 }
 
 #[tokio::test]
+async fn provisioning_keeps_unresolved_bbrs_provider_empty_instead_of_backend_name() {
+    let agent_metadata_repo: Arc<dyn IAgentMetadataRepository> = Arc::new(StubAgentMetadataRepo::empty());
+    let (svc, _, conv_repo) =
+        setup_with_factory_and_metadata_and_conversation_repo(success_factory(), agent_metadata_repo);
+    let created = svc
+        .create_team(
+            "user1",
+            CreateTeamRequest {
+                name: "Bbrs".into(),
+                agents: bbrs_two_agent_input(),
+                workspace: None,
+            },
+        )
+        .await
+        .unwrap();
+
+    let worker = created
+        .assistants
+        .iter()
+        .find(|agent| agent.role == "teammate")
+        .unwrap();
+    let row = conv_repo
+        .get("user1", &worker.conversation_id)
+        .await
+        .unwrap()
+        .expect("conversation row");
+    let model: ProviderWithModel = serde_json::from_str(
+        row.model
+            .as_deref()
+            .expect("bbrs conversations persist a top-level model"),
+    )
+    .unwrap();
+
+    assert_eq!(model.model, worker.model);
+    assert!(
+        model.provider_id.is_empty(),
+        "an unresolved provider must stay empty; the backend name is not a provider id"
+    );
+}
+
+#[tokio::test]
 async fn provisioning_resolves_acp_backend_from_agent_metadata() {
     let agent_metadata_repo: Arc<dyn IAgentMetadataRepository> =
         Arc::new(StubAgentMetadataRepo::with_rows(vec![acp_agent_metadata_row(

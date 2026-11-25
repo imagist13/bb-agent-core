@@ -760,10 +760,16 @@ impl TeamAgentProvisioner {
             session_mode,
             mcp_selection,
         );
+        // bbrs conversations carry the provider that will run them. When no
+        // enabled provider offers the requested model, persist the empty
+        // sentinel instead of the backend name: the bbrs factory resolves an
+        // empty provider id from the model when the agent is built, and fails
+        // with an actionable message when nothing matches. Writing the backend
+        // name here is what used to surface as "Provider 'bbrs' not found".
         let provider_id = if agent_type == AgentType::Bbrs {
             self.resolve_provider_for_model(user_id, model)
                 .await
-                .unwrap_or_else(|| backend.to_owned())
+                .unwrap_or_default()
         } else {
             backend.to_owned()
         };

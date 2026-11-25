@@ -159,6 +159,78 @@ async fn bbrs_factory_returns_error_for_missing_provider() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn bbrs_factory_resolves_provider_from_model_when_provider_id_is_empty() {
+    let (provider_repo, agent_registry, acp_agent_service) = setup().await;
+    insert_test_provider(&*provider_repo, "prov-model", "openai").await;
+    let factory = make_factory(provider_repo, agent_registry, acp_agent_service);
+
+    let options = make_bbrs_options(
+        "conv-test-model",
+        "/tmp/test-workspace",
+        ProviderWithModel {
+            provider_id: String::new(),
+            model: "gpt-4o".into(),
+            use_model: None,
+        },
+        BbrsBuildExtra::default(),
+    );
+
+    let result = factory(options).await;
+    assert!(result.is_ok(), "Expected Ok, got: {:?}", result.err());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn bbrs_factory_treats_legacy_backend_name_as_unresolved_provider() {
+    let (provider_repo, agent_registry, acp_agent_service) = setup().await;
+    insert_test_provider(&*provider_repo, "prov-legacy", "openai").await;
+    let factory = make_factory(provider_repo, agent_registry, acp_agent_service);
+
+    // Older team provisioning persisted the backend name as the provider id.
+    let options = make_bbrs_options(
+        "conv-test-legacy",
+        "/tmp/test-workspace",
+        ProviderWithModel {
+            provider_id: "bbrs".into(),
+            model: "gpt-4o".into(),
+            use_model: None,
+        },
+        BbrsBuildExtra::default(),
+    );
+
+    let result = factory(options).await;
+    assert!(result.is_ok(), "Expected Ok, got: {:?}", result.err());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn bbrs_factory_reports_unoffered_model_with_actionable_error() {
+    let (provider_repo, agent_registry, acp_agent_service) = setup().await;
+    insert_test_provider(&*provider_repo, "prov-other", "openai").await;
+    let factory = make_factory(provider_repo, agent_registry, acp_agent_service);
+
+    let options = make_bbrs_options(
+        "conv-test-unoffered",
+        "/tmp/test-workspace",
+        ProviderWithModel {
+            provider_id: String::new(),
+            model: "ghost-model".into(),
+            use_model: None,
+        },
+        BbrsBuildExtra::default(),
+    );
+
+    match factory(options).await {
+        Ok(_) => panic!("Expected an error for an unoffered model, got Ok"),
+        Err(err) => {
+            let err_msg = err.to_string();
+            assert!(
+                err_msg.contains("No enabled model provider offers 'ghost-model'"),
+                "Expected an actionable model error, got: {err_msg}"
+            );
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn bbrs_factory_resolves_provider_from_db() {
     let (provider_repo, agent_registry, acp_agent_service) = setup().await;
     insert_test_provider(&*provider_repo, "prov-001", "openai").await;
