@@ -2546,7 +2546,7 @@ impl AssistantService {
     ///
     /// Official assistants cannot be reordered by users, so their `sort_order`
     /// is always the manifest value (never an overlay). Their default `enabled`
-    /// (butler on, others off) applies only when the user has no overlay.
+    /// applies only when the user has no overlay.
     /// Returns `(sort_order, default_enabled)`; `None` for non-builtins.
     fn builtin_listing_default(&self, definition: &AssistantDefinitionRow) -> Option<(i32, bool)> {
         if definition.source != "builtin" {

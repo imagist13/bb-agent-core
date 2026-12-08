@@ -87,6 +87,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn get_logo_asset_serves_official_deepseek_harness_icon() {
+        let router = asset_routes(AssetRouterState::default());
+        let response = router
+            .oneshot(
+                Request::builder()
+                    .uri("/api/assets/logos/ai-major/deepseek-harness.svg")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CONTENT_TYPE], "image/svg+xml");
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        assert!(!bytes.is_empty());
+        assert!(std::str::from_utf8(&bytes).unwrap().contains("<svg"));
+    }
+
+    #[tokio::test]
     async fn get_logo_asset_returns_not_modified_for_matching_etag() {
         let router = asset_routes(AssetRouterState::default());
         let first = router
