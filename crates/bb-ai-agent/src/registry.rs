@@ -273,10 +273,23 @@ impl AgentRegistry {
             .await
             .map_err(|e| AgentError::internal(format!("load agent_metadata: {e}")))?;
 
-        let candidates: Vec<_> = rows
-            .into_iter()
-            .filter_map(|row| decode_row(row, AvailabilityProjection::Probe))
-            .collect();
+        // `decode_row(..., Probe)` performs filesystem-backed command lookup.
+        // Resolve rows concurrently so startup is not serialized behind one
+        // PATH lookup per catalog entry. The version probes below retain their
+        // own independent concurrency limit.
+        let decoded = futures_util::stream::iter(rows.into_iter().map(|row| async move {
+            tokio::task::spawn_blocking(move || decode_row(row, AvailabilityProjection::Probe)).await
+        }))
+        .buffer_unordered(CLI_PROBE_CONCURRENCY)
+        .collect::<Vec<_>>()
+        .await;
+        let mut candidates = Vec::with_capacity(decoded.len());
+        for result in decoded {
+            let decoded = result.map_err(|error| AgentError::internal(format!("decode agent metadata: {error}")))?;
+            if let Some(decoded) = decoded {
+                candidates.push(decoded);
+            }
+        }
         let validated = validate_cli_candidates(candidates, self.probe_policy).await;
 
         let mut map = HashMap::with_capacity(validated.len());
