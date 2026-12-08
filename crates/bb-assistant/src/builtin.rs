@@ -64,8 +64,7 @@ pub struct BuiltinAssistant {
     #[serde(default)]
     pub sort_order: i32,
     /// Whether this official assistant is enabled by default when a user has
-    /// no overlay for it. Only the butler ships enabled; others default off so
-    /// they don't crowd the user's selection lists. Defaults to false.
+    /// no overlay for it. Defaults to false.
     #[serde(default)]
     pub default_enabled: bool,
 }
@@ -294,10 +293,9 @@ mod tests {
     #[test]
     fn load_embedded_has_expected_builtins() {
         let reg = BuiltinAssistantRegistry::load_embedded();
-        assert!(!reg.is_empty(), "embedded registry should contain the shipped presets");
-        // Sanity-check a couple of known ids from the committed manifest.
+        assert_eq!(reg.len(), 2, "only the Buckyball and BBUI assistants ship");
         assert!(reg.has("buckyball"));
-        assert!(reg.has("cowork"));
+        assert!(reg.has("bb-assistant"));
     }
 
     #[test]
@@ -471,8 +469,8 @@ mod tests {
     fn embedded_avatar_asset_returns_bytes_and_extension_for_shipped_file_avatar() {
         let reg = BuiltinAssistantRegistry::load_embedded();
         let asset = reg
-            .avatar_asset("cowork")
-            .expect("shipped cowork avatar should resolve from the embedded bundle");
+            .avatar_asset("bb-assistant")
+            .expect("shipped BBUI assistant avatar should resolve from the embedded bundle");
         assert!(!asset.bytes.is_empty());
         assert_eq!(asset.extension.as_deref(), Some("jpg"));
     }

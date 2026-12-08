@@ -862,11 +862,11 @@ mod tests {
     async fn seed_rows_populated_after_migrations() {
         let (repo, _db) = setup().await;
         let rows = repo.list_all().await.unwrap();
-        // 39 ACP vendors + 2 non-ACP builtins + 1 internal = 42.
+        // 41 ACP vendors + 3 non-ACP builtins + 1 internal = 45.
         assert_eq!(
             rows.len(),
-            44,
-            "seed rows: 42 pre-existing + antigravity + minimax-code"
+            45,
+            "seed rows: 42 pre-existing + antigravity + minimax-code + deepseek-harness"
         );
         assert!(
             rows.iter()
