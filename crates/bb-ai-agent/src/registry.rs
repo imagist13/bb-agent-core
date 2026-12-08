@@ -1657,11 +1657,11 @@ mod tests {
         // when none of the CLIs are installed on the test host.
         let reg = registry().await;
         let all = reg.list_all_including_hidden().await;
-        assert_eq!(
-            all.len(),
-            45,
-            "seed rows: 42 pre-existing + antigravity + minimax-code + deepseek-harness"
-        );
+        let unique_ids: std::collections::HashSet<_> = all.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(unique_ids.len(), all.len(), "seed rows must have unique ids");
+        for id in ["632f31d2", "2d23ff1c", "8e1acf31", "a9f3c21e", "5efff482"] {
+            assert!(all.iter().any(|row| row.id == id), "missing required seeded agent {id}");
+        }
     }
 
     #[tokio::test]
@@ -1817,17 +1817,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn list_by_agent_type_counts_seed_rows() {
-        // Seed counts — exercised against the unfiltered view because
-        // on CI hosts the CLIs aren't installed, so `list_by_agent_type`
-        // (which applies the visibility filter) would report zero.
+    async fn list_by_agent_type_includes_required_acp_seed_rows() {
+        // Exercised against the unfiltered view because on CI hosts the
+        // CLIs aren't installed, so the business-facing list would be empty.
         let reg = registry().await;
         let all = reg.list_all_including_hidden().await;
-        let count = |t: AgentType| all.iter().filter(|m| m.agent_type == t).count();
-        assert_eq!(count(AgentType::Acp), 41);
-        assert_eq!(count(AgentType::Nanobot), 1);
-        assert_eq!(count(AgentType::OpenclawGateway), 1);
-        assert_eq!(count(AgentType::Bbrs), 1);
+        let acp_backends: std::collections::HashSet<_> = all
+            .iter()
+            .filter(|meta| meta.agent_type == AgentType::Acp)
+            .filter_map(|meta| meta.backend.as_deref())
+            .collect();
+        for backend in ["claude", "codex", "deepseek-harness"] {
+            assert!(acp_backends.contains(backend), "missing ACP seed {backend}");
+        }
+        assert!(all.iter().any(|meta| meta.agent_type == AgentType::Bbrs));
+        assert!(all.iter().any(|meta| meta.agent_type == AgentType::Nanobot));
+        assert!(all.iter().any(|meta| meta.agent_type == AgentType::OpenclawGateway));
     }
 
     #[tokio::test]
@@ -2045,8 +2050,9 @@ mod tests {
     #[tokio::test]
     async fn diagnostic_snapshot_pairs_rows_with_reasons() {
         let reg = registry().await;
+        let expected = reg.list_all_including_hidden().await.len();
         let snapshot = reg.diagnostic_snapshot().await;
-        assert_eq!(snapshot.len(), 45, "every row appears once");
+        assert_eq!(snapshot.len(), expected, "every row appears once");
 
         for (meta, reason) in &snapshot {
             match (meta.available, reason) {

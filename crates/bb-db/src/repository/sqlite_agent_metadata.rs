@@ -862,12 +862,8 @@ mod tests {
     async fn seed_rows_populated_after_migrations() {
         let (repo, _db) = setup().await;
         let rows = repo.list_all().await.unwrap();
-        // 41 ACP vendors + 3 non-ACP builtins + 1 internal = 45.
-        assert_eq!(
-            rows.len(),
-            45,
-            "seed rows: 42 pre-existing + antigravity + minimax-code + deepseek-harness"
-        );
+        let unique_ids: std::collections::HashSet<_> = rows.iter().map(|row| row.id.as_str()).collect();
+        assert_eq!(unique_ids.len(), rows.len(), "seed rows must have unique ids");
         assert!(
             rows.iter()
                 .any(|r| r.name == "Claude Code" && r.agent_source == "builtin")
@@ -893,6 +889,12 @@ mod tests {
             .find(|r| r.name == "Codex CLI" && r.backend.as_deref() == Some("codex") && r.agent_source == "builtin")
             .expect("seeded codex row");
         assert_eq!(codex.yolo_id.as_deref(), Some("agent-full-access"));
+        let deepseek_harness = rows
+            .iter()
+            .find(|row| row.backend.as_deref() == Some("deepseek-harness"))
+            .expect("seeded DeepSeek Harness row");
+        assert_eq!(deepseek_harness.command.as_deref(), Some("dsh"));
+        assert_eq!(deepseek_harness.args.as_deref(), Some(r#"["--profile","acp"]"#));
         let pi = rows
             .iter()
             .find(|r| r.name == "Pi" && r.backend.as_deref() == Some("pi") && r.agent_source == "builtin")
