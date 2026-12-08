@@ -3204,6 +3204,28 @@ mod tests {
         );
     }
 
+    #[test]
+    fn retired_assistant_skill_bundles_are_not_shipped() {
+        let top_level: std::collections::HashSet<&str> = BUILTIN_SKILLS
+            .dirs()
+            .filter_map(|dir| dir.path().file_name()?.to_str())
+            .collect();
+
+        for retired in [
+            "moltbook",
+            "openclaw-setup",
+            "story-roleplay",
+            "x-recruiter",
+            "xiaohongshu-recruiter",
+        ] {
+            assert!(
+                !top_level.contains(retired),
+                "retired builtin skill still ships: {retired}"
+            );
+        }
+        assert!(top_level.contains("mermaid"), "Mermaid remains a general builtin skill");
+    }
+
     fn assert_embedded_skill_frontmatter(dir: &Dir<'static>, checked: &mut usize, failures: &mut Vec<String>) {
         for file in dir.files() {
             if file.path().file_name().and_then(|name| name.to_str()) != Some(SKILL_MANIFEST_FILE) {
