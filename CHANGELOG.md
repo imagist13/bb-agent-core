@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.2.3](https://github.com/imagist13/bb-agent-core/compare/v0.2.2...v0.2.3) (2026-12-09)
+
+
+### Features
+
+* add DeepSeek Harness and streamline builtin assistants ([70af647](https://github.com/imagist13/bb-agent-core/commit/70af6475c656737251c828cbf08c33b755a99f01))
+* **agents:** auto-check installed unchecked agents ([546448b](https://github.com/imagist13/bb-agent-core/commit/546448b9f3e00977d5b79051699e8d9aebb53e76))
+* **assistants:** streamline presets and add DeepSeek Harness ([6b1c1c1](https://github.com/imagist13/bb-agent-core/commit/6b1c1c11ef082edf41dada0d3ccb5cc4450befd4))
+* automate agent checks and startup observability ([fe5c89a](https://github.com/imagist13/bb-agent-core/commit/fe5c89a0cea86bb61cde2eef38cf7bab089b3ea4))
+* **system:** add startup timeline and catalog contract ([7d7ef16](https://github.com/imagist13/bb-agent-core/commit/7d7ef16163e9fdd05020faa1f2548f8d88476a40))
+
+
+### Bug Fixes
+
+* **ai-agent:** resolve bbrs providers from the configured model ([6b6c977](https://github.com/imagist13/bb-agent-core/commit/6b6c977cbcd17da005b3a59cf11cbce8102e23be))
+
+
+### Performance Improvements
+
+* **agents:** parallelize startup command resolution ([9bad6e6](https://github.com/imagist13/bb-agent-core/commit/9bad6e6ff1f5d921e4b3e84d0f5258e9934b3efe))
+* **agents:** parallelize startup command resolution ([0cf1907](https://github.com/imagist13/bb-agent-core/commit/0cf19074f9e7173c3cd386f123a669a1634c7be9))
+* optimize agent startup and catalog maintenance ([93f891b](https://github.com/imagist13/bb-agent-core/commit/93f891b1393f09feff22f2b6d276a808976bba7e))
+
+
+### Code Refactoring
+
+* depend on imagist13/bbrs instead of upstream aionrs ([cb13eac](https://github.com/imagist13/bb-agent-core/commit/cb13eacc612570af7024abe44fdc83c56aaa8d49))
+* **extension:** rename manifest to bb-extension.json and rewrite built-in display name ([cb58323](https://github.com/imagist13/bb-agent-core/commit/cb583237e63eced3bed5a0f0b2d1afa161dc1f57))
+* reshape bb-agent-core into the buckyball vertical agent ([d436051](https://github.com/imagist13/bb-agent-core/commit/d43605137fa6f7fe3aae6682e82ccb64137d39f1))
+
+
+### Documentation
+
+* add bbrs integration and aion-to-bb rename plan ([a08a05a](https://github.com/imagist13/bb-agent-core/commit/a08a05ad7d28a0faa7c03c1af083f5817f6b8807))
+* align the grep gate whitelist with the remaining upstream references ([43f1206](https://github.com/imagist13/bb-agent-core/commit/43f1206e67a3fc8b6e7d7bbbd17f192e731bf634))
+* record deferred AionHub copy and studio formatting items ([c71658b](https://github.com/imagist13/bb-agent-core/commit/c71658bad5e56ab51742b712d7e7efcfae3d2f17))
+* record phase 5 acceptance results ([80a5ef3](https://github.com/imagist13/bb-agent-core/commit/80a5ef3b25e3d7241ad31d27731aa2a83b8aabca))
+* record that legacy data is not preserved ([729acd6](https://github.com/imagist13/bb-agent-core/commit/729acd674bcc1166059d318145353159b6bc6fc7))
+* sync crate inventory and repository overview ([596cf69](https://github.com/imagist13/bb-agent-core/commit/596cf69b45f522c3ac0f7dd8873f214c5a58ffd8))
+
 ## [0.2.2](https://github.com/iOfficeAI/AionCore/compare/v0.2.1...v0.2.2) (2026-09-09)
 
 
