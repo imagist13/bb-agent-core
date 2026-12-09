@@ -117,6 +117,9 @@ jobs:
           toolchain: "1.95.0"
           targets: ${{ matrix.target }}
 
+      - name: Ensure Rust target is installed
+        run: rustup target add --toolchain 1.95.0 ${{ matrix.target }}
+
       - name: Fix MSVC linker (remove Git's link.exe)
         if: runner.os == 'Windows'
         shell: pwsh
