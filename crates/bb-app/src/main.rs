@@ -28,6 +28,9 @@ fn main() -> ExitCode {
 
 fn run_main() -> Result<ExitCode, MainError> {
     let cli = Cli::parse();
+    if cli.command.is_none() {
+        bb_system::startup_metrics::start();
+    }
 
     // mcp-* subcommands route into short-lived stdio helpers that live entirely
     // outside the main HTTP server. They share the global flags so clap can
@@ -53,6 +56,9 @@ fn run_main() -> Result<ExitCode, MainError> {
         .enable_all()
         .build()
         .map_err(|error| runtime_init_error_for_command(&cli.command, error))?;
+    if cli.command.is_none() {
+        bb_system::startup_metrics::mark("runtime");
+    }
     runtime.block_on(async_main(merged_path, cli))
 }
 
@@ -93,6 +99,7 @@ async fn async_main(merged_path: String, cli: Cli) -> Result<ExitCode, MainError
         Some(Command::PrepareManagedResources(args)) => Ok(commands::run_prepare_managed_resources(args).await?),
         None => {
             let mut env = bootstrap::init_environment(&cli, &merged_path)?;
+            bb_system::startup_metrics::mark("environment");
 
             // Acquire the data-dir process-level guard before binding a port or
             // touching the DB, so a second bbcore yields structurally rather
@@ -148,7 +155,9 @@ async fn async_main(merged_path: String, cli: Cli) -> Result<ExitCode, MainError
             };
 
             let listener = commands::bind_http_listener(&mut env.config).await?;
+            bb_system::startup_metrics::mark("http_bound");
             let database = bootstrap::init_data_layer(&env.config).await?;
+            bb_system::startup_metrics::mark("data_layer");
             let services = AppServices::from_config(database, &env.config).await.map_err(|error| {
                 bootstrap::BootstrapError::new(
                     bootstrap::BootstrapErrorCode::ServiceInitFailed,
@@ -157,6 +166,7 @@ async fn async_main(merged_path: String, cli: Cli) -> Result<ExitCode, MainError
                 )
                 .with_source(error)
             })?;
+            bb_system::startup_metrics::mark("app_services");
             let parent_exit = parent_exit_signal(cli.parent_pid);
             Ok(commands::run_server(env, services, listener, parent_exit).await?)
         }

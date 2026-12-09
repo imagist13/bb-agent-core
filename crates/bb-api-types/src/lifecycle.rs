@@ -10,6 +10,21 @@ pub struct SystemInfoResponse {
     pub platform: String,
     /// CPU architecture: `x64` or `arm64`.
     pub arch: String,
+    /// Process startup checkpoints, when this process has recorded them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub startup: Option<StartupTimeline>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct StartupTimeline {
+    pub started_at_ms: i64,
+    pub marks: Vec<StartupMetricMark>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct StartupMetricMark {
+    pub name: String,
+    pub elapsed_ms: u64,
 }
 
 /// Request body for `POST /api/system/check-update`.
@@ -74,6 +89,7 @@ mod tests {
             log_dir: "/home/user/.local/state/bb/logs".into(),
             platform: "linux".into(),
             arch: "x64".into(),
+            startup: None,
         };
         let json = serde_json::to_value(&resp).unwrap();
         assert_eq!(json["cache_dir"], "/home/user/.cache/bb");
@@ -93,6 +109,7 @@ mod tests {
             log_dir: "/tmp/logs".into(),
             platform: "darwin".into(),
             arch: "arm64".into(),
+            startup: None,
         };
         let serialized = serde_json::to_string(&original).unwrap();
         let parsed: SystemInfoResponse = serde_json::from_str(&serialized).unwrap();

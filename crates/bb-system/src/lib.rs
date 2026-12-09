@@ -12,6 +12,7 @@ pub mod provider;
 pub mod routes;
 pub mod runtime_prepare;
 pub mod settings;
+pub mod startup_metrics;
 pub mod sysinfo;
 pub mod version;
 
