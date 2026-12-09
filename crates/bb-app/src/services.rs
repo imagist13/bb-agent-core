@@ -28,6 +28,39 @@ use bb_session_message::service::{SessionMessageDeps, SessionMessageService};
 use bb_sidebar::UserOrderDeleteHook;
 use tokio::sync::Notify;
 
+#[derive(serde::Deserialize)]
+struct AgentCatalogContract {
+    required_builtins: Vec<RequiredBuiltinAgent>,
+}
+
+#[derive(serde::Deserialize)]
+struct RequiredBuiltinAgent {
+    id: String,
+    backend: Option<String>,
+    agent_type: String,
+}
+
+async fn validate_agent_catalog_contract(registry: &AgentRegistry) -> anyhow::Result<()> {
+    let contract: AgentCatalogContract = serde_json::from_str(include_str!("../assets/agent-catalog-contract.json"))?;
+    for required in contract.required_builtins {
+        let agent = registry
+            .get(&required.id)
+            .await
+            .ok_or_else(|| anyhow::anyhow!("required builtin agent {} is missing", required.id))?;
+        if agent.backend != required.backend || agent.agent_type.serde_name() != required.agent_type {
+            anyhow::bail!(
+                "builtin agent {} violates catalog contract: expected backend={:?}, agent_type={}, got backend={:?}, agent_type={}",
+                required.id,
+                required.backend,
+                required.agent_type,
+                agent.backend,
+                agent.agent_type.serde_name()
+            );
+        }
+    }
+    Ok(())
+}
+
 pub struct AppServices {
     pub database: Database,
     pub jwt_service: Arc<JwtService>,
@@ -264,6 +297,8 @@ impl AppServices {
             .hydrate()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to hydrate agent registry: {e}"))?;
+        validate_agent_catalog_contract(&agent_registry).await?;
+        bb_system::startup_metrics::mark("agent_catalog");
         // Settle any slow version probes off the readiness path (#675):
         // hydrate never waits beyond the inline budget per agent.
         agent_registry.spawn_slow_probe_recheck();

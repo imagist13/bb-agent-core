@@ -276,6 +276,7 @@ pub(crate) async fn run_server(
     let (router, router_runtime) = create_router_with_runtime(&services)
         .await
         .map_err(router_build_error_to_bootstrap)?;
+    bb_system::startup_metrics::mark("router_ready");
     info!(
         elapsed_ms = boot.elapsed().as_millis(),
         "startup: router ready for bound socket"
@@ -345,6 +346,7 @@ pub(crate) async fn run_server(
     // All initialization is complete and we are about to begin serving. Emit the
     // authoritative readiness marker now (never at bind time) so BBUI can treat
     // it as "ready" without racing the /health poll against the startup clock.
+    bb_system::startup_metrics::mark("ready");
     emit_ready_event();
     info!("startup: server ready, emitted BBCORE_READY");
 

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "required_builtins": [
+    {
+      "id": "632f31d2",
+      "backend": null,
+      "agent_type": "bbrs"
+    },
+    {
+      "id": "2d23ff1c",
+      "backend": "claude",
+      "agent_type": "acp"
+    },
+    {
+      "id": "8e1acf31",
+      "backend": "codex",
+      "agent_type": "acp"
+    },
+    {
+      "id": "a9f3c21e",
+      "backend": "antigravity",
+      "agent_type": "antigravity"
+    },
+    {
+      "id": "5efff482",
+      "backend": "deepseek-harness",
+      "agent_type": "acp"
+    }
+  ]
+}

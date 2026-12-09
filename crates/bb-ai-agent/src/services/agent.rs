@@ -67,7 +67,15 @@ impl AgentService {
 // Agent operations
 impl AgentService {
     pub async fn list_management_agents(&self, user_id: &str) -> Result<Vec<AgentManagementRow>, AgentError> {
-        self.availability.list_management_rows(user_id).await
+        let rows = self.availability.list_management_rows(user_id).await?;
+        self.availability.spawn_unchecked_health_checks(user_id, &rows).await;
+        Ok(rows)
+    }
+
+    pub async fn spawn_unchecked_health_checks(&self, user_id: &str) {
+        if let Ok(rows) = self.availability.list_management_rows(user_id).await {
+            self.availability.spawn_unchecked_health_checks(user_id, &rows).await;
+        }
     }
 
     /// Backend → logo URL catalog for business surfaces.
