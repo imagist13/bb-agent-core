@@ -49,6 +49,25 @@ jobs:
           version="${RELEASE_TAG#v}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
+      - name: Verify workspace version matches tag
+        shell: bash
+        run: |
+          workspace_version=$(
+            awk '
+              /^\[workspace\.package\]/ { in_package = 1; next }
+              /^\[/ { in_package = 0 }
+              in_package && /^version = / {
+                gsub(/^version = "|"$/, "")
+                print
+                exit
+              }
+            ' Cargo.toml
+          )
+          if [ "${workspace_version}" != "${RELEASE_TAG#v}" ]; then
+            echo "::error::Cargo.toml workspace version ${workspace_version} does not match tag ${RELEASE_TAG}"
+            exit 1
+          fi
+
   build:
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
@@ -131,9 +150,9 @@ jobs:
             echo "Using RUSTFLAGS=${RUSTFLAGS}"
           fi
           if [[ "${{ matrix.use_cross }}" == "true" ]]; then
-            cross build --release --target ${{ matrix.target }} -p bb-app
+            cross build --release --locked --target ${{ matrix.target }} -p bb-app
           else
-            cargo build --release --target ${{ matrix.target }} -p bb-app
+            cargo build --release --locked --target ${{ matrix.target }} -p bb-app
           fi
 
       - name: Verify Linux ARM64 GLIBC baseline

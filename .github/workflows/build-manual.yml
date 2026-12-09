@@ -130,9 +130,9 @@ jobs:
           fi
 
           if [[ "${{ matrix.use_cross }}" == "true" ]]; then
-            cross build --release --target ${{ matrix.target }} -p bb-app
+            cross build --release --locked --target ${{ matrix.target }} -p bb-app
           else
-            cargo build --release --target ${{ matrix.target }} -p bb-app
+            cargo build --release --locked --target ${{ matrix.target }} -p bb-app
           fi
 
       - name: Verify Linux ARM64 GLIBC baseline

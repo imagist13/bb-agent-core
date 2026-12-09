@@ -75,8 +75,8 @@ run *ARGS:
 run-release *ARGS:
     @just _cargo run --release --bin bbcore -- {{ARGS}}
 
-# Pre-push gate: migration check, format, lint, auto-commit fixes, test, then push
-push *ARGS: migration-check lint-fix fmt _auto-commit-fixes test
+# Push changes. GitHub Actions owns tests, packaging, and release verification.
+push *ARGS:
     git push {{ARGS}}
 
 # Auto-commit any formatting/lint fixes if there are changes
