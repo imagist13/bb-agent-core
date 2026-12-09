@@ -288,6 +288,12 @@ pub async fn build_module_states(
     services
         .conversation_service
         .with_agent_availability_feedback(agent_service.availability_feedback_port());
+    if services.local {
+        let service = agent_service.clone();
+        tokio::spawn(async move {
+            service.spawn_unchecked_health_checks("system_default_user").await;
+        });
+    }
     tracing::info!(elapsed_ms = boot.elapsed().as_millis(), "startup: agent service built");
 
     tracing::info!(

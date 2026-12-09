@@ -1,14 +1,16 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;
 
 use bb_api_types::{
-    AgentManagementRow, AgentMetadata, AgentSnapshotCheckKind, AgentSnapshotCheckStatus, AgentSource,
-    TryConnectCustomAgentResponse,
+    AgentManagementRow, AgentManagementStatus, AgentMetadata, AgentSnapshotCheckKind, AgentSnapshotCheckStatus,
+    AgentSource, TryConnectCustomAgentResponse,
 };
 use bb_common::AgentType;
 use bb_common::now_ms;
 use bb_db::{IProviderRepository, UpdateAgentAvailabilitySnapshotParams};
+use futures_util::StreamExt;
+use tracing::warn;
 
 use crate::error::AgentError;
 use crate::protocol::custom_agent_probe;
@@ -46,6 +48,7 @@ pub struct AgentAvailabilityService {
     // Used to decide bbrs (built-in, no external CLI) availability: it is
     // usable only when at least one model provider is configured & enabled.
     provider_repo: Arc<dyn IProviderRepository>,
+    unchecked_checks_in_flight: Arc<tokio::sync::Mutex<HashSet<String>>>,
 }
 
 impl AgentAvailabilityService {
@@ -53,6 +56,7 @@ impl AgentAvailabilityService {
         Self {
             registry,
             provider_repo,
+            unchecked_checks_in_flight: Arc::new(tokio::sync::Mutex::new(HashSet::new())),
         }
     }
 
@@ -61,6 +65,15 @@ impl AgentAvailabilityService {
     }
 
     pub async fn run_manual_health_check(&self, user_id: &str, id: &str) -> Result<AgentManagementRow, AgentError> {
+        self.run_health_check(user_id, id, AgentSnapshotCheckKind::Manual).await
+    }
+
+    async fn run_health_check(
+        &self,
+        user_id: &str,
+        id: &str,
+        kind: AgentSnapshotCheckKind,
+    ) -> Result<AgentManagementRow, AgentError> {
         let meta = self
             .registry
             .get_for_user(user_id, id)
@@ -71,18 +84,57 @@ impl AgentAvailabilityService {
         // manual check is the user's self-rescue path. `run_probe` handles a
         // missing binary itself (persisted command_not_found snapshot), and a
         // success restores the agent.
-        let snapshot = run_probe(
-            &self.registry,
-            &self.provider_repo,
-            &meta,
-            user_id,
-            AgentSnapshotCheckKind::Manual,
-        )
-        .await;
+        let snapshot = run_probe(&self.registry, &self.provider_repo, &meta, user_id, kind).await;
         self.persist_snapshot_for_user(user_id, id, &snapshot).await?;
         self.management_row_by_id(user_id, id)
             .await?
             .ok_or_else(|| AgentError::not_found(format!("Agent '{id}' not found")))
+    }
+
+    /// Probe installed-but-unchecked agents without blocking catalog reads.
+    ///
+    /// Results are persisted as startup snapshots. The UI polls the management
+    /// list only while unchecked entries remain, so completion becomes visible
+    /// without changing the page's default "All" filter.
+    pub async fn spawn_unchecked_health_checks(&self, user_id: &str, rows: &[AgentManagementRow]) {
+        let candidates: Vec<String> = rows
+            .iter()
+            .filter(|row| row.enabled && row.installed && row.status == AgentManagementStatus::Unchecked)
+            .map(|row| row.id.clone())
+            .collect();
+        if candidates.is_empty() {
+            return;
+        }
+
+        let mut in_flight = self.unchecked_checks_in_flight.lock().await;
+        let candidates: Vec<String> = candidates
+            .into_iter()
+            .filter(|id| in_flight.insert(id.clone()))
+            .collect();
+        drop(in_flight);
+        if candidates.is_empty() {
+            return;
+        }
+
+        let service = self.clone();
+        let user_id = user_id.to_owned();
+        tokio::spawn(async move {
+            futures_util::stream::iter(candidates)
+                .for_each_concurrent(4, |id| {
+                    let service = service.clone();
+                    let user_id = user_id.clone();
+                    async move {
+                        if let Err(error) = service
+                            .run_health_check(&user_id, &id, AgentSnapshotCheckKind::Startup)
+                            .await
+                        {
+                            warn!(agent_id = %id, %error, "background agent health check failed");
+                        }
+                        service.unchecked_checks_in_flight.lock().await.remove(&id);
+                    }
+                })
+                .await;
+        });
     }
 
     pub async fn record_session_failure(
